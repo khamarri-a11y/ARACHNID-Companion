@@ -17,6 +17,10 @@ jobs:
           test -f 'ARACHNID_V2.4_GitHub_Build (3).zip'
           mkdir -p project
           unzip -q 'ARACHNID_V2.4_GitHub_Build (3).zip' -d project
+      - name: Apply Minecraft 1.20.1 Yarn compatibility fix
+        working-directory: project
+        run: |
+          sed -i 's/removeCommandTag(/removeScoreboardTag(/g' src/main/java/dev/arachnid/Expansion.java src/main/java/dev/arachnid/PilotMod.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
