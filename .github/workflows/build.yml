@@ -95,6 +95,57 @@ jobs:
               p.write_text(p.read_text().replace('2.4.1-preview','2.4.2-preview'))
           print('Detailed 1.5x walker: scaled contact sampling, rider offsets and central collision.')
           PY
+      - name: Apply V2.4.3 orbital delivery and terminal key
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil,json
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          for name in ('OrbitalDrop.java','OrbitalPodRenderer.java'):
+              shutil.copyfile('../patches/'+name,root/name)
+          edit('PilotMod.java','Expansion.register();CommandRegistrationCallback','Expansion.register();OrbitalDrop.register();CommandRegistrationCallback')
+          edit('PilotMod.java','if(a.equals("panel")){ControlPanelServer.open(p);return;}','if(a.equals("panel")){ControlPanelServer.open(p);return;}if(a.equals("call")){OrbitalDrop.request(p);return;}')
+          edit('PilotMod.java','m.frozen()||m.hasPassengers()','m.frozen()||m.hasPassengers()||OrbitalDrop.active(m)')
+          edit('PilotMod.java','if(m.hasPassengers()||m.squaredDistanceTo(p)>36','if(OrbitalDrop.active(m)||m.hasPassengers()||m.squaredDistanceTo(p)>36')
+          edit('Expansion.java','source==null||source.hasPassengers()','source==null||OrbitalDrop.active(source)||source.hasPassengers()')
+          edit('ControlPanelServer.java','STATE=PilotMod.id("panel_state");','STATE=PilotMod.id("panel_state"), OPEN=PilotMod.id("panel_open");\n private static final Map<ServerPlayerEntity,Integer> OPEN_LAST=new WeakHashMap<>();')
+          edit('ControlPanelServer.java','return key(p)&&(PilotMod.pilot(p)||p.getVehicle() instanceof MechEntity m&&m.authorized(p));','return p.isAlive()&&!p.isSpectator()&&!p.getCommandTags().contains("ar18_frozen")&&(PilotMod.pilot(p)||p.getVehicle() instanceof MechEntity m&&m.authorized(p));')
+          edit('ControlPanelServer.java','static void register(){ServerPlayNetworking.registerGlobalReceiver(ACTION','static void register(){ServerPlayNetworking.registerGlobalReceiver(OPEN,(server,p,handler,buf,sender)->{if(buf.isReadable())return;server.execute(()->{int now=server.getTicks();Integer last=OPEN_LAST.get(p);if(last!=null&&now-last<10)return;OPEN_LAST.put(p,now);open(p);});});ServerPlayNetworking.registerGlobalReceiver(ACTION')
+          edit('ControlPanelServer.java','if(!key(p)){PilotMod.say(p,"Hold your ARACHNID access key in either hand.");return;}','')
+          edit('ControlPanelServer.java','if(Expansion.execute(p,a,k)||PilotAbilities.execute(p,a,k))return;','if(a.equals("orbital")){OrbitalDrop.request(p);return;}MechEntity inTransit=resolve(p);if(inTransit!=null&&OrbitalDrop.active(inTransit)&&!a.equals("beacon")){say(p,"Walker is in orbital transit. Await pod opening.");return;}if(Expansion.execute(p,a,k)||PilotAbilities.execute(p,a,k))return;')
+          edit('ControlPanelServer.java','if(PilotMod.pilot(p)){PilotAbilities.snapshot(p,n);','if(PilotMod.pilot(p)){n.putInt("orbitalCd",OrbitalDrop.remaining(p));PilotAbilities.snapshot(p,n);')
+          edit('ControlPanelServer.java','n.putBoolean("mounted",mounted);','n.putBoolean("mounted",mounted);n.putBoolean("orbital",OrbitalDrop.active(m));')
+          edit('ControlPanelScreen.java','||(!client.player.getMainHandStack().isOf(PilotMod.KEY)&&!client.player.getOffHandStack().isOf(PilotMod.KEY))','||!client.player.isAlive()')
+          edit('ControlPanelScreen.java','return b("found")&&!b("frozen");','return b("found")&&!b("frozen")&&!b("orbital");')
+          edit('ControlPanelScreen.java','e.add(entry("Call / follow mech","follow","",this::orderable));','e.add(entry(()->"Call mech: orbital pod"+(n("orbitalCd")>0?" ("+((n("orbitalCd")+19)/20)+"s)":""),"orbital","",()->orderable()&&n("orbitalCd")==0&&!b("orbital")));e.add(entry("Follow me (ground)","follow","",this::orderable));')
+          edit('ControlPanelScreen.java','e.add(entry("Follow / return","follow","",()->orderable()&&!mounted()));','e.add(entry("Call orbital pod","orbital","",()->orderable()&&!mounted()&&n("orbitalCd")==0&&!b("orbital")));e.add(entry("Follow / return","follow","",()->orderable()&&!mounted()));')
+          edit('ControlPanelScreen.java','b("frozen")?"TIME SUSPENDED":note.isEmpty()?','b("frozen")?"TIME SUSPENDED":b("orbital")?"ORBITAL POD INBOUND / OPENING":note.isEmpty()?')
+          edit('PilotClient.java','@Override public void onInitializeClient(){ControlPanelScreen.register();','@Override public void onInitializeClient(){ControlPanelScreen.register();var terminal=net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(new net.minecraft.client.option.KeyBinding("key.arachnid_pilot.terminal",net.minecraft.client.util.InputUtil.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_G,"category.arachnid_pilot"));net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c->{while(terminal.wasPressed()){if(c.player==null)continue;if(c.currentScreen instanceof ControlPanelScreen){c.setScreen(null);continue;}if(c.currentScreen!=null)continue;if(net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(ControlPanelServer.OPEN))net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(ControlPanelServer.OPEN,net.fabricmc.fabric.api.networking.v1.PacketByteBufs.empty());else c.player.sendMessage(Text.literal("Server does not support ARACHNID terminal key."),true);}});')
+          edit('MechEntity.java','public UUID owner;','public UUID owner; int orbitPhase,orbitOpening,orbitBlocked; double orbitGround;')
+          edit('MechEntity.java','if(!hasPassenger(passenger))return;','if(!hasPassenger(passenger))return;')
+          edit('MechEntity.java','return p instanceof PlayerEntity pl&&authorized(pl)','return !OrbitalDrop.active(this)&&p instanceof PlayerEntity pl&&authorized(pl)')
+          edit('MechEntity.java','if(getWorld().isClient)return ActionResult.SUCCESS;if(!(player','if(getWorld().isClient)return ActionResult.SUCCESS;if(OrbitalDrop.active(this))return ActionResult.FAIL;if(!(player')
+          edit('MechEntity.java','return s.energy<=0||s.mode==0||shutdown>0||frozen();','return OrbitalDrop.active(this)||s.energy<=0||s.mode==0||shutdown>0||frozen();')
+          edit('MechEntity.java','@Override public void tick(){if(!getWorld().isClient&&frozen())','@Override public void tick(){if(!getWorld().isClient&&OrbitalDrop.tick(this))return;if(!getWorld().isClient&&frozen())')
+          edit('MechEntity.java','(s.anchored?4:0));dataTracker.set(FIRE','(s.anchored?4:0)|(orbitPhase==1?8:0)|(orbitPhase==2?16:0));dataTracker.set(FIRE')
+          edit('MechEntity.java','!ControlPanelServer.key(p)','!ControlPanelServer.eligible(p)')
+          edit('MechEntity.java','super.writeCustomDataToNbt(n);if(owner','super.writeCustomDataToNbt(n);OrbitalDrop.write(this,n);if(owner')
+          edit('MechEntity.java','super.readCustomDataFromNbt(n);if(n.containsUuid','super.readCustomDataFromNbt(n);OrbitalDrop.read(this,n);if(n.containsUuid')
+          edit('MechRenderer.java','float turretYaw,turretPitch,hatch,recoil;','float turretYaw,turretPitch,hatch,recoil,podOpen;')
+          edit('MechRenderer.java','if(pose.sequence!=p.shotView())','if((p.stateView()&8)!=0){pose.podOpen=0;OrbitalPodRenderer.render(m,consumers,light,WHITE,0);super.render(p,yaw,delta,m,consumers,light);return;}if((p.stateView()&16)!=0){pose.podOpen=Math.min(1,pose.podOpen+.045f);}else pose.podOpen=0;\n  if(pose.sequence!=p.shotView())')
+          edit('MechRenderer.java','m.pop();super.render(p,yaw,delta,m,consumers,light);','m.pop();if((p.stateView()&16)!=0)OrbitalPodRenderer.render(m,consumers,light,WHITE,pose.podOpen);super.render(p,yaw,delta,m,consumers,light);')
+          p=Path('src/main/resources/assets/arachnid_pilot/lang/en_us.json')
+          j=json.loads(p.read_text());j.update({'key.arachnid_pilot.terminal':'Open ARACHNID Terminal','category.arachnid_pilot':'A.R.A.C.H.N.I.D.'});p.write_text(json.dumps(j,indent=2))
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.2-preview','2.4.3-preview'))
+          print('Terminal key and orbital delivery patch applied.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -115,7 +166,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.2-Detailed-Walker-Fabric-1.20.1
+          name: ARACHNID-V2.4.3-Orbital-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
