@@ -146,6 +146,34 @@ jobs:
               p.write_text(p.read_text().replace('2.4.2-preview','2.4.3-preview'))
           print('Terminal key and orbital delivery patch applied.')
           PY
+      - name: Apply V2.4.4 live radar HUD
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          for name in ('RadarTelemetry.java','RadarHud.java'):
+              shutil.copyfile('../patches/'+name,root/name)
+          edit('PilotMod.java','OrbitalDrop.register();CommandRegistrationCallback','OrbitalDrop.register();RadarTelemetry.register();CommandRegistrationCallback')
+          edit('ControlPanelServer.java','if(a.equals("orbital")){OrbitalDrop.request(p);return;}','if(a.equals("radar_hud")){RadarTelemetry.toggle(p);return;}if(a.equals("orbital")){OrbitalDrop.request(p);return;}')
+          edit('ControlPanelServer.java','n.putString("note",note);','n.putString("note",note);n.putBoolean("radarHud",RadarTelemetry.enabled(p));')
+          p=root/'ControlPanelScreen.java'
+          s=p.read_text()
+          old='e.add(entry("Radar scan","radar","",'
+          assert s.count(old)==2
+          s=s.replace(old,'e.add(entry(()->"Radar HUD: "+on(b("radarHud")),"radar_hud","",()->true));'+old)
+          p.write_text(s)
+          edit('PilotClient.java','ControlPanelScreen.register();var terminal=','ControlPanelScreen.register();RadarHud.register();var terminal=')
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.3-preview','2.4.4-preview'))
+          print('Private radar HUD and terminal toggle wired.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -166,7 +194,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.3-Orbital-Fabric-1.20.1
+          name: ARACHNID-V2.4.4-Radar-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
