@@ -1,0 +1,45 @@
+name: Build ARACHNID V2.4
+on:
+  push:
+    branches: [main]
+    paths: ['ARACHNID_V2.4_GitHub_Build.zip', '.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract V2.4 source package
+        run: |
+          test -f ARACHNID_V2.4_GitHub_Build.zip
+          mkdir -p project
+          unzip -q ARACHNID_V2.4_GitHub_Build.zip -d project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Check standalone mechanics
+        working-directory: project
+        run: |
+          mkdir -p /tmp/arachnid-tests
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath}.java TestMechState.java TestLeg.java
+          java -cp /tmp/arachnid-tests TestMechState
+          java -cp /tmp/arachnid-tests TestLeg
+      - name: Build Fabric mod
+        working-directory: project
+        run: gradle --no-daemon clean build
+      - name: Upload remapped JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARACHNID-V2.4-Fabric-1.20.1
+          path: |
+            project/build/libs/*.jar
+            !project/build/libs/*-sources.jar
+            !project/build/libs/*-dev.jar
+          if-no-files-found: error
