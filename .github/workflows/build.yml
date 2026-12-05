@@ -300,6 +300,9 @@ jobs:
       - name: Apply V2.4.9 advanced mechanical systems
         working-directory: project
         run: python3 ../patches/apply249.py
+      - name: Apply V2.4.9 persistent pods and HUD layout
+        working-directory: project
+        run: python3 ../patches/apply249b.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -311,9 +314,10 @@ jobs:
         working-directory: project
         run: |
           mkdir -p /tmp/arachnid-tests
-          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath}.java TestMechState.java TestLeg.java
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249}.java TestMechState.java TestLeg.java Test249.java
           java -cp /tmp/arachnid-tests TestMechState
           java -cp /tmp/arachnid-tests TestLeg
+          java -cp /tmp/arachnid-tests dev.arachnid.Test249
       - name: Build Fabric mod
         working-directory: project
         run: gradle --no-daemon clean build
