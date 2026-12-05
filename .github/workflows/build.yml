@@ -231,6 +231,26 @@ jobs:
               p.write_text(p.read_text().replace('2.4.5-preview','2.4.6-preview'))
           print('Five crew turrets integrated; existing main weapons unchanged.')
           PY
+      - name: Apply V2.4.7 integrated turret redesign
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          trackers=', '.join(['DataTracker.registerData(MechEntity.class,TrackedDataHandlerRegistry.INTEGER)']*5)
+          edit('MechEntity.java',' int shotSeq,intercept,retaliate,vent,combatTicks,serviceTicks,hatch,shutdown,restart,repairCount;', ' private static final List<TrackedData<Integer>> CREW_POSES=List.of('+trackers+');\n int crewPose(int i){return dataTracker.get(CREW_POSES.get(i));}void crewPose(int i,int pose){dataTracker.set(CREW_POSES.get(i),pose);}\n int shotSeq,intercept,retaliate,vent,combatTicks,serviceTicks,hatch,shutdown,restart,repairCount;')
+          edit('MechEntity.java','dataTracker.startTracking(AIM_PITCH,0f);}', 'dataTracker.startTracking(AIM_PITCH,0f);for(int i=0;i<CREW_POSES.size();i++)dataTracker.startTracking(CREW_POSES.get(i),PassengerTurrets.initial(i));}')
+          edit('MechRenderer.java','PassengerTurretRenderer.render(m,b,light,p);\n  for(int i=0;i<6;i++)', 'for(int i=0;i<6;i++)')
+          edit('MechRenderer.java','glow,glow,45,0xf000f0);m.pop();','glow,glow,45,0xf000f0);PassengerTurretRenderer.render(m,b,light,p,delta);m.pop();')
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.6-preview','2.4.7-preview'))
+          print('Natural crew sponsons integrated into hull animation; replicated aiming and burst recoil.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -251,7 +271,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.6-Passenger-Turrets-Fabric-1.20.1
+          name: ARACHNID-V2.4.7-Integrated-Turrets-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
