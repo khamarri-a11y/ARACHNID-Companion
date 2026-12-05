@@ -51,7 +51,7 @@ final class OrbitalDrop {
   if(current!=p.getServer()){requests.clear();current=p.getServer();}
   if(requests.containsKey(p.getUuid())){PilotMod.say(p,"Orbital recovery already pending.");return;}
   MechLedger.Entry e=MechLedger.get(p.getServer()).entry(p.getUuid());
-  if("destroyed".equals(e.status)){respawn(p,e);return;}
+  if("destroyed".equals(e.status)){respawn(p,e);return;}if("orbital".equals(e.status)){restore(p,e);return;}
   if(!"live".equals(e.status)||e.id==null){PilotMod.say(p,"No active mech. Deploy its capsule first.");return;}
   MechEntity m=PilotMod.find(p);
   if(m!=null){launch(p,m);return;}
@@ -61,6 +61,14 @@ final class OrbitalDrop {
   w.getChunkManager().addTicket(TICKET,chunk,2,p.getUuid());
   requests.put(p.getUuid(),new Request(w,chunk,p.getServer().getTicks()+200));
   PilotMod.say(p,"Acquiring your existing walker for orbital delivery...");
+ }
+ private static void restore(ServerPlayerEntity p,MechLedger.Entry e){
+  if(e.packed==null||e.id!=null||remaining(p)>0)return;
+  MechEntity m=PilotMod.MECH.create(p.getServerWorld());if(m==null)return;
+  m.readNbt(e.packed.copy());m.setUuid(UUID.randomUUID());m.owner=p.getUuid();Site target=site(p,m);if(target==null){PilotMod.say(p,"Stored walker retained: no clear landing site.");return;}
+  if(!m.s.pay(COST)){PilotMod.say(p,"Stored walker needs 100 energy; extraction reserve unavailable.");return;}
+  m.secure();m.orbitPhase=1;m.orbitGround=target.base.y;m.orbitOpening=0;m.orbitBlocked=0;m.setNoGravity(true);m.setVelocity(Vec3d.ZERO);m.refreshPositionAndAngles(target.base.x,target.base.y+target.height,target.base.z,p.getYaw(),0);
+  if(!p.getServerWorld().spawnEntity(m))return;e.id=m.getUuid();e.status="live";e.token=null;e.packed=null;finish(p,m,target);
  }
  private record Site(Vec3d base,double height){}
  private static boolean loaded(ServerWorld w,Box box){
@@ -77,6 +85,11 @@ final class OrbitalDrop {
  }
  private static Site site(ServerPlayerEntity p,MechEntity m){
   ServerWorld w=p.getServerWorld();
+  NbtCompound d=PilotAbilities.data(p);if(d.contains("landing249")&&d.getString("landingDim249").equals(w.getRegistryKey().getValue().toString())){
+   BlockPos floor=BlockPos.fromLong(d.getLong("landing249"));Vec3d v=new Vec3d(floor.getX()+.5,floor.getY(),floor.getZ()+.5);double h=Math.min(64,w.getTopY()-8-floor.getY());Box column=shell(v,h+6.5);
+   if(h>=20&&p.squaredDistanceTo(v.x,v.y,v.z)<=64*64&&w.getWorldBorder().contains(floor)&&loaded(w,column)&&solidFloor(w,floor)&&w.isSpaceEmpty(m,column)&&w.getOtherEntities(m,shell(v,6.5),e->e.isAlive()).isEmpty())return new Site(v,h);
+   return null;
+  }
   for(int radius:new int[]{10,14,18})for(int a=0;a<8;a++){
    double angle=Math.toRadians(p.getYaw()+a*45);
    int x=MathHelper.floor(p.getX()-Math.sin(angle)*radius),z=MathHelper.floor(p.getZ()+Math.cos(angle)*radius);
@@ -103,7 +116,7 @@ final class OrbitalDrop {
  }
  private static void finish(ServerPlayerEntity p,MechEntity m,Site site){
   NbtCompound d=PilotAbilities.data(p);d.remove("remoteOrder");d.remove("ai24");d.remove("orbitalDestroyedReady");d.putLong("orbitalReady",p.getServer().getOverworld().getTime()+COOLDOWN);PilotAbilities.dirty(p);
-  m.locate();m.sync();
+  m.deploy249++;m.locate();m.sync();
   p.getServerWorld().spawnParticles(ParticleTypes.END_ROD,site.base.x,site.base.y+.2,site.base.z,45,2,.15,2,.03);
   PilotMod.say(p,"Orbital pod inbound. Landing zone "+BlockPos.ofFloored(site.base).toShortString()+". Stand clear.");
  }
@@ -123,8 +136,9 @@ final class OrbitalDrop {
     m.orbitPhase=0;m.setNoGravity(false);m.secure();m.sync();notify(m,w,"Landing aborted: obstruction. Walker released at its current position.");return true;
    }
    m.orbitBlocked=0;m.setPosition(next.x,next.y,next.z);
-   w.spawnParticles(ParticleTypes.FLAME,m.getX(),m.getY()+.15,m.getZ(),10,1.7,.15,1.7,.04);
-   w.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,m.getX(),m.getY()+.1,m.getZ(),5,1.4,.1,1.4,.02);
+   w.spawnParticles(ParticleTypes.FLAME,m.getX(),m.getY()+.15,m.getZ(),(int)(8+Math.min(30, gap*.5)),1.7,.15,1.7,.04);
+   w.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,m.getX(),m.getY()+.1,m.getZ(),(int)(4+Math.min(15,gap*.25)),1.4,.1,1.4,.02);
+   if(gap>25&&m.orbitBlocked==0)w.spawnParticles(ParticleTypes.FLAME,m.getX(),m.getY()+5.9,m.getZ(),8,2,.4,2,.035);
    if(gap<=step+.001){m.orbitPhase=2;m.orbitOpening=40;m.playSound(SoundEvents.BLOCK_ANVIL_LAND,1f,.65f);w.spawnParticles(ParticleTypes.CLOUD,m.getX(),m.getY()+.2,m.getZ(),65,3,.25,3,.07);notify(m,w,"Pod landed. Opening armour doors.");}
   }else if(--m.orbitOpening<=0){
    m.orbitPhase=0;m.setNoGravity(false);m.s.mode=0;m.hatch=20;notify(m,w,"A.R.A.C.H.N.I.D. ready to board.");
