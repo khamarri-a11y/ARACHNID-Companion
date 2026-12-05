@@ -251,6 +251,52 @@ jobs:
               p.write_text(p.read_text().replace('2.4.6-preview','2.4.7-preview'))
           print('Natural crew sponsons integrated into hull animation; replicated aiming and burst recoil.')
           PY
+      - name: Apply V2.4.8 adaptive combat HUD
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          for name in ('CombatHudData.java','CombatHud.java'):
+              shutil.copyfile('../patches/'+name,root/name)
+          edit('PilotMod.java','RadarTelemetry.register();CommandRegistrationCallback','RadarTelemetry.register();CombatHudData.register();CommandRegistrationCallback')
+          edit('PilotClient.java','RadarHud.register();var terminal=','RadarHud.register();CombatHud.register();var terminal=')
+          p=root/'PilotClient.java'
+          s=p.read_text()
+          i=s.index('HudRenderCallback.EVENT.register((draw,delta)->')
+          s=s[:i]+'}\n}\n'
+          p.write_text(s)
+          edit('ControlPanelScreen.java','private void send(String action,String arg){','private void send(String action,String arg){if(action.equals("hud_settings")){if(client!=null)client.setScreen(new CombatHud.Settings(this));return;}')
+          edit('ControlPanelScreen.java','List<Entry> e=new ArrayList<>();if(!mounted())','List<Entry> e=new ArrayList<>();if(tab==0)e.add(entry("HUD settings","hud_settings","",()->true));if(!mounted())')
+          edit('MechEntity.java','int orbitPhase,orbitOpening,orbitBlocked;','int orbitPhase,orbitOpening,orbitBlocked; Vec3d hudDamageFrom; int hudDamageAge;')
+          edit('MechEntity.java','if(hit&&!getWorld().isClient){s.hurtDelay=160;','if(hit&&!getWorld().isClient){hudDamageFrom=from;hudDamageAge=age;s.hurtDelay=160;')
+          edit('MechEntity.java','static class Shot {Vec3d pos,vel,origin;','static class Shot {UUID hudShooter;Vec3d pos,vel,origin;')
+          edit('MechEntity.java','shots.add(new Shot(muzzle(),d.multiply','shots.add(new Shot(muzzle(),d.multiply')
+          edit('MechEntity.java','(w==6?i*(s.on("sync")?2:3):w==4||w==7?i*3:0),getPos()));','(w==6?i*(s.on("sync")?2:3):w==4||w==7?i*3:0),getPos()));if(p!=null)shots.get(shots.size()-1).hudShooter=p.getUuid();')
+          edit('MechEntity.java','if(e.damage(getDamageSources().mobAttack(this),d)&&a.weapon==2)e.setOnFireFor(8);','if(e.damage(getDamageSources().mobAttack(this),d)){CombatHudData.hit(this,a.hudShooter);if(a.weapon==2)e.setOnFireFor(8);}')
+          edit('PassengerTurrets.java','for(int j=0;j<ROUNDS;j++)m.shots.add(new MechEntity.Shot(muzzle,dir.multiply(3),range,1f,6,null,j*3,m.getPos()));','for(int j=0;j<ROUNDS;j++){MechEntity.Shot shot=new MechEntity.Shot(muzzle,dir.multiply(3),range,1f,6,null,j*3,m.getPos());shot.hudShooter=p.getUuid();m.shots.add(shot);}')
+          edit('PilotAbilities.java','e.damage(p.getDamageSources().playerAttack(p),4);','if(e.damage(p.getDamageSources().playerAttack(p),4))CombatHudData.hit(p);')
+          edit('RadarHud.java','static void render(DrawContext d,float delta){','static boolean threatNear(){Frame f=frame;return f!=null&&f.state()==1&&System.nanoTime()-f.time()<2_500_000_000L&&f.contacts().stream().anyMatch(c->c.kind()==1&&c.dx()*c.dx()+c.dy()*c.dy()+c.dz()*c.dz()<=144);}\n static void render(DrawContext d,float delta){if(!CombatHud.enabled)return;MinecraftClient c=MinecraftClient.getInstance();float sc=Math.min(CombatHud.scale/100f,Math.min(c.getWindow().getScaledWidth()/330f,c.getWindow().getScaledHeight()/245f));if(sc<=0)return;d.getMatrices().push();d.getMatrices().scale(sc,sc,1);try{renderScaled(d,delta,sc);}finally{d.getMatrices().pop();}}\n static void renderScaled(DrawContext d,float delta,float sc){')
+          edit('RadarHud.java','int w=c.getWindow().getScaledWidth(),h=c.getWindow().getScaledHeight();','int w=(int)(c.getWindow().getScaledWidth()/sc),h=(int)(c.getWindow().getScaledHeight()/sc);')
+          edit('RadarHud.java','int size=MathHelper.clamp(Math.min(w/3,h/2-12),76,112);','int size=MathHelper.clamp(Math.min(w/3,h/2-12),64,CombatHud.minimal?76:100);')
+          edit('RadarHud.java','int left=w-size-10,top=42;\n  if(top+size+29>h-28)top=Math.max(10,h-size-57);','int[] anchor=CombatHud.radarAnchor(w,h,size);int left=anchor[0],top=anchor[1]+12;')
+          edit('RadarHud.java','top+size+25,BG);','top+size+25,CombatHud.bg());')
+          edit('RadarHud.java','for(int yy=-r;yy<=r;yy++){int dx=(int)Math.sqrt(r*r-yy*yy);d.fill(x-dx,y+yy,x+dx+1,y+yy+1,0xff17271c);}','for(int yy=-r;yy<=r;yy++){int dx=(int)Math.sqrt(r*r-yy*yy);d.fill(x-dx,y+yy,x+dx+1,y+yy+1,CombatHud.bg());}')
+          edit('RadarHud.java','for(Contact ct:f.contacts()){\n   double sx=(-ct.dx()*cos-ct.dz()*sin)*r/f.range(),sy=(ct.dx()*sin-ct.dz()*cos)*r/f.range();','int range=f.range()/CombatHud.zoom;double sweep=(System.nanoTime()%4_000_000_000L)/4_000_000_000.0*Math.PI*2;line(d,x,y,x+(int)(r*Math.sin(sweep)),y+(int)(r*Math.cos(sweep)),0xff759764);int shown=0;\n  for(Contact ct:f.contacts()){\n   if(ct.dx()*ct.dx()+ct.dz()*ct.dz()>range*range)continue;shown++;double sx=(-ct.dx()*cos-ct.dz()*sin)*r/range,sy=(ct.dx()*sin-ct.dz()*cos)*r/range;')
+          edit('RadarHud.java','d.fill(px-1,py-1,px+2,py+2,col);','d.fill(px-1,py-1,px+2,py+2,col);if(CombatHud.valid()&&CombatHud.b("target")&&CombatHud.b("mech")){var v=CombatHud.position(CombatHud.data,"target").subtract(CombatHud.position(CombatHud.data,"mech"));if(Math.hypot(v.x-ct.dx(),v.z-ct.dz())<2.5){CombatHud.bracket(d,px,py,4,CombatHud.AMBER);}}')
+          edit('RadarHud.java','f.range()+"m | "+f.contacts().size()+" contacts"','range+"m | "+shown+" contacts"')
+          # Correct crosshair projection and make the settings close button not rebuild a closed screen.
+          edit('CombatHud.java','button(x,y+145,284,"Done",this::close);','addDrawableChild(ButtonWidget.builder(Text.literal("Done"),b->close()).dimensions(x,y+145,284,20).build());')
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.7-preview','2.4.8-preview'))
+          print('Combat HUD integration and private per-shooter hit confirmation applied.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -271,7 +317,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.7-Integrated-Turrets-Fabric-1.20.1
+          name: ARACHNID-V2.4.8-Combat-HUD-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
