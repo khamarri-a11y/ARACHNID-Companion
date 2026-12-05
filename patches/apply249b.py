@@ -40,7 +40,7 @@ edit('WalkerClient.java','m.pop();\n }\n static void hull','''var glass=consumer
 edit('WalkerClient.java','int mods=p.modules249();','''// Four-digit serial on both upper side armour plates.
   int[] masks={63,6,91,79,102,109,125,7,127,111};
   for(int side:new int[]{-1,1})for(int i=0;i<4;i++){
-   int digit=(p.serial249()/(int)Math.pow(10,3-i))%10,mask=masks[digit];
+   int digit=(p.serial249()/(int)java.lang.Math.pow(10,3-i))%10,mask=masks[digit];
    float z=.23f+i*.125f,x=side*1.239f,y=2.10f;
    float[][] seg={{0,.10f,.085f,.115f},{.074f,.056f,.089f,.11f},{.074f,.002f,.089f,.055f},{0,0,.085f,.015f},{0,.002f,.015f,.055f},{0,.056f,.015f,.11f},{0,.049f,.085f,.064f}};
    for(int k=0;k<7;k++)if((mask&(1<<k))!=0){float[] a=seg[k];box(m,b,l,0xd6dbc1,x-.003f,y+a[1],z+a[0],x+.003f,y+a[3],z+a[2]);}
