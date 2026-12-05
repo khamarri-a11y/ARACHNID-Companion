@@ -297,6 +297,9 @@ jobs:
               p.write_text(p.read_text().replace('2.4.7-preview','2.4.8-preview'))
           print('Combat HUD integration and private per-shooter hit confirmation applied.')
           PY
+      - name: Apply V2.4.9 advanced mechanical systems
+        working-directory: project
+        run: python3 ../patches/apply249.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -317,7 +320,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.8-Combat-HUD-Fabric-1.20.1
+          name: ARACHNID-V2.4.9-Mechanical-Systems-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
