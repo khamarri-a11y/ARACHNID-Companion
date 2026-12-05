@@ -174,6 +174,35 @@ jobs:
               p.write_text(p.read_text().replace('2.4.3-preview','2.4.4-preview'))
           print('Private radar HUD and terminal toggle wired.')
           PY
+      - name: Apply V2.4.5 starter equipment and orbital recovery
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          edit('PilotMod.java','if(e.issued||!e.status.equals("new"))return;','if(e.issued){grantPilotEquipment245(p,e);return;}if(!e.status.equals("new"))return;')
+          edit('PilotMod.java','give(p,new ItemStack(TOOL));for(Item i:','give(p,new ItemStack(TOOL));grantPilotEquipment245(p,e);for(Item i:')
+          edit('PilotMod.java',' static void unbind(ServerPlayerEntity p)', ''' static void grantPilotEquipment245(ServerPlayerEntity p,MechLedger.Entry e){if(e.pilotData.getBoolean("starterEquipment245"))return;e.pilotData.putBoolean("starterEquipment245",true);for(Item item:new Item[]{PilotAbilities.GOGGLES,PilotAbilities.SIDEARM,Expansion.BATTERY})if(count(p,item)==0)give(p,new ItemStack(item));e.pilotData.putInt("battery24",Math.max(e.pilotData.getInt("battery24"),200));MechLedger.get(p.getServer()).markDirty();say(p,"Pilot starter equipment issued: goggles, sidearm, battery.");}
+           static void unbind(ServerPlayerEntity p)''')
+          edit('MechEntity.java','e.status="destroyed";e.pilotData.remove("remoteOrder");','e.status="destroyed";OrbitalDrop.destroyed(this,w,e);e.pilotData.remove("remoteOrder");')
+          edit('PilotMod.java','e.id=m.getUuid();e.status="live";e.pilotData.remove("remoteOrder");','e.id=m.getUuid();e.status="live";e.pilotData.remove("orbitalDestroyedReady");e.pilotData.remove("remoteOrder");')
+          edit('ControlPanelServer.java','n.putInt("orbitalCd",OrbitalDrop.remaining(p));','n.putInt("orbitalCd",OrbitalDrop.remaining(p));n.putBoolean("orbitalAvailable",Set.of("live","destroyed").contains(MechLedger.get(p.getServer()).entry(p.getUuid()).status));')
+          p=root/'ControlPanelScreen.java'
+          s=p.read_text()
+          s=s.replace('()->orderable()&&n("orbitalCd")==0&&!b("orbital")','()->human()&&b("orbitalAvailable")&&n("orbitalCd")==0&&!b("orbital")')
+          s=s.replace('()->orderable()&&!mounted()&&n("orbitalCd")==0&&!b("orbital")','()->human()&&!mounted()&&b("orbitalAvailable")&&n("orbitalCd")==0&&!b("orbital")')
+          assert s.count('b("orbitalAvailable")')==2
+          p.write_text(s)
+          assert 'COOLDOWN=4800' in (root/'OrbitalDrop.java').read_text()
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.4-preview','2.4.5-preview'))
+          print('One-time pilot kit and 240-second orbital recovery wired.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -194,7 +223,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.4-Radar-Fabric-1.20.1
+          name: ARACHNID-V2.4.5-Recovery-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
