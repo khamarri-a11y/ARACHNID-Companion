@@ -14,7 +14,7 @@ import net.minecraft.registry.tag.FluidTags;
 
 /** Server-authoritative delivery of the actual registered walker, never a free replacement. */
 final class OrbitalDrop {
- static final int COST=100,COOLDOWN=1200;
+ static final int COST=100,COOLDOWN=4800;
  private static final ChunkTicketType<UUID> TICKET=ChunkTicketType.create("arachnid_orbital",Comparator.<UUID>naturalOrder(),240);
  private record Request(ServerWorld world,ChunkPos chunk,int expiry){}
  private static final Map<UUID,Request> requests=new HashMap<>();
@@ -32,14 +32,27 @@ final class OrbitalDrop {
   }
  });}
  static boolean allowed(ServerPlayerEntity p){return PilotAbilities.outside(p)&&p.getServer()!=null;}
- static int remaining(ServerPlayerEntity p){return (int)Math.min(Integer.MAX_VALUE,Math.max(0,PilotAbilities.data(p).getLong("orbitalReady")-p.getServer().getOverworld().getTime()));}
+ static int remaining(ServerPlayerEntity p){NbtCompound n=PilotAbilities.data(p);MechLedger.Entry e=MechLedger.get(p.getServer()).entry(p.getUuid());long now=p.getServer().getOverworld().getTime(),ready=n.getLong("orbitalReady");if("destroyed".equals(e.status)){if(!n.contains("orbitalDestroyedReady")){n.putLong("orbitalDestroyedReady",now+COOLDOWN);PilotAbilities.dirty(p);}ready=Math.max(ready,n.getLong("orbitalDestroyedReady"));}return (int)Math.min(Integer.MAX_VALUE,Math.max(0,ready-now));}
+ static void destroyed(MechEntity m,ServerWorld w,MechLedger.Entry e){e.pilotData.putLong("orbitalDestroyedReady",w.getServer().getOverworld().getTime()+COOLDOWN);MechLedger.get(w.getServer()).markDirty();}
+ static void respawn(ServerPlayerEntity p,MechLedger.Entry e){
+  if(!allowed(p)||!"destroyed".equals(e.status)||e.id!=null||!e.issued||remaining(p)>0)return;
+  MechEntity m=PilotMod.MECH.create(p.getServerWorld());if(m==null)return;
+  Site target=site(p,m);if(target==null){PilotMod.say(p,"No safe open-sky 8x8 landing zone nearby. Move outside.");return;}
+  m.owner=p.getUuid();m.s.energy=250;m.setHealth(m.getMaxHealth());
+  m.secure();m.s.pay(COST);m.orbitPhase=1;m.orbitGround=target.base.y;m.orbitOpening=0;m.orbitBlocked=0;
+  m.setNoGravity(true);m.setVelocity(Vec3d.ZERO);m.refreshPositionAndAngles(target.base.x,target.base.y+target.height,target.base.z,p.getYaw(),0);
+  if(!p.getServerWorld().spawnEntity(m)){PilotMod.say(p,"Orbital replacement could not be spawned.");return;}
+  e.id=m.getUuid();e.status="live";e.token=null;e.packed=null;e.pilotData.remove("orbitalDestroyedReady");finish(p,m,target);
+  PilotMod.say(p,"Replacement pod inbound. Fresh chassis; lost cargo, supplies and modules are not restored.");
+ }
  static void request(ServerPlayerEntity p){
   if(!allowed(p)){PilotMod.say(p,"Only an authorised pilot on foot can request orbital delivery.");return;}
   if(remaining(p)>0){PilotMod.say(p,"Orbital cooldown: "+(remaining(p)+19)/20+"s");return;}
   if(current!=p.getServer()){requests.clear();current=p.getServer();}
   if(requests.containsKey(p.getUuid())){PilotMod.say(p,"Orbital recovery already pending.");return;}
   MechLedger.Entry e=MechLedger.get(p.getServer()).entry(p.getUuid());
-  if(!"live".equals(e.status)||e.id==null){PilotMod.say(p,"No active mech. Deploy its capsule or rebuild a destroyed frame first.");return;}
+  if("destroyed".equals(e.status)){respawn(p,e);return;}
+  if(!"live".equals(e.status)||e.id==null){PilotMod.say(p,"No active mech. Deploy its capsule first.");return;}
   MechEntity m=PilotMod.find(p);
   if(m!=null){launch(p,m);return;}
   if(!p.getServerWorld().getRegistryKey().getValue().toString().equals(e.dimension)){PilotMod.say(p,"Use cross-dimensional recall first.");return;}
@@ -86,7 +99,10 @@ final class OrbitalDrop {
   m.secure();m.s.pay(COST);m.orbitPhase=1;m.orbitGround=site.base.y;m.orbitOpening=0;m.orbitBlocked=0;
   m.setNoGravity(true);m.fallDistance=0;m.setVelocity(Vec3d.ZERO);
   m.refreshPositionAndAngles(site.base.x,site.base.y+site.height,site.base.z,p.getYaw(),0);
-  NbtCompound d=PilotAbilities.data(p);d.remove("remoteOrder");d.remove("ai24");d.putLong("orbitalReady",p.getServer().getOverworld().getTime()+COOLDOWN);PilotAbilities.dirty(p);
+  finish(p,m,site);
+ }
+ private static void finish(ServerPlayerEntity p,MechEntity m,Site site){
+  NbtCompound d=PilotAbilities.data(p);d.remove("remoteOrder");d.remove("ai24");d.remove("orbitalDestroyedReady");d.putLong("orbitalReady",p.getServer().getOverworld().getTime()+COOLDOWN);PilotAbilities.dirty(p);
   m.locate();m.sync();
   p.getServerWorld().spawnParticles(ParticleTypes.END_ROD,site.base.x,site.base.y+.2,site.base.z,45,2,.15,2,.03);
   PilotMod.say(p,"Orbital pod inbound. Landing zone "+BlockPos.ofFloored(site.base).toShortString()+". Stand clear.");
