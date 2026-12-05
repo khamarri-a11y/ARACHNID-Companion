@@ -2,7 +2,7 @@ name: Build ARACHNID V2.4
 on:
   push:
     branches: [main]
-    paths: ['ARACHNID_V2.4_GitHub_Build*.zip', '.github/workflows/build.yml']
+    paths: ['ARACHNID_V2.4_GitHub_Build*.zip', '.github/workflows/build.yml', 'patches/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +59,42 @@ jobs:
           p=Path('src/main/resources/fabric.mod.json'); p.write_text(p.read_text().replace("2.4.0-preview","2.4.1-preview"))
           print('Applied terminal interaction and diagnostics patch')
           PY
+      - name: Apply V2.4.2 detailed walker model
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('src/main/java/dev/arachnid')
+          def edit(file,old,new):
+              p=root/file
+              s=p.read_text()
+              assert old in s,(file,old)
+              p.write_text(s.replace(old,new,1))
+          shutil.copyfile('../patches/MechDetail.java',root/'MechDetail.java')
+          edit('MechRenderer.java','shadowRadius=1.5f','shadowRadius=2.25f')
+          edit('MechRenderer.java','private final Map<UUID,Pose>','private static final float SCALE=1.5f;\n private final Map<UUID,Pose>')
+          edit('MechRenderer.java','new Vec3d(side*1.65,0,(row-1)*1.25).rotateY(-rad).add(base)','new Vec3d(side*2.0,0,(row-1)*1.38).multiply(SCALE).rotateY(-rad).add(base)')
+          edit('MechRenderer.java','feet[i]=new Vec3d(side*1.65,0,(row-1)*1.25);','feet[i]=new Vec3d(side*2.0,0,(row-1)*1.38);')
+          edit('MechRenderer.java','ideal.add(0,2,0),ideal.add(0,-1.5,0)','ideal.add(0,2*SCALE,0),ideal.add(0,-1.5*SCALE,0)')
+          edit('MechRenderer.java','distanceTo(contact)>.65','distanceTo(contact)>.65*SCALE')
+          edit('MechRenderer.java','subtract(base).rotateY(rad);','subtract(base).rotateY(rad).multiply(1.0/SCALE);')
+          edit('MechRenderer.java','m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180-bodyYaw));VertexConsumer','m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180-bodyYaw));m.scale(SCALE,SCALE,SCALE);VertexConsumer')
+          edit('MechRenderer.java','cubes(m,b,light,BODY);','cubes(m,b,light,BODY);MechDetail.body(m,b,light,p);')
+          edit('MechRenderer.java','cubes(m,b,light,HATCH);','cubes(m,b,light,HATCH);MechDetail.hatch(m,b,light);')
+          edit('MechRenderer.java','cubes(m,b,light,TURRET);','cubes(m,b,light,TURRET);MechDetail.turret(m,b,light,p);')
+          edit('MechRenderer.java','cubes(m,b,light,CANNON);','cubes(m,b,light,CANNON);MechDetail.cannon(m,b,light);')
+          edit('MechRenderer.java','(float)foot.z+.22f,75,80,76,light);}', '(float)foot.z+.22f,75,80,76,light);MechDetail.leg(m,b,light,hip,knee,foot,side,row,(p.legView()&(1<<i))!=0);}')
+          edit('PilotMod.java','setDimensions(3.5f,3.05f)','setDimensions(5.25f,4.65f)')
+          edit('PilotMod.java','Clear a 4×4×4 area for your starter mech.','Clear a 6×6×5 area for your starter mech.')
+          edit('MechEntity.java','new Vec3d(a[0],a[1],a[2]).rotateY','new Vec3d(a[0]*1.5,a[1]*1.5,a[2]*1.5).rotateY')
+          edit('MechEntity.java','{0,1.20,-.75}','{0,.94,-1.50}')
+          edit('MechEntity.java','getPos().add(0,2.55,0)','getPos().add(0,3.825,0)')
+          edit('MechEntity.java','getPos().add(0,1.5,0).subtract(pr.getPos())','getPos().add(0,2.25,0).subtract(pr.getPos())')
+          for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+              p.write_text(p.read_text().replace('2.4.1-preview','2.4.2-preview'))
+          print('Detailed 1.5x walker: scaled contact sampling, rider offsets and central collision.')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -79,7 +115,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4.1-GUI-Fabric-1.20.1
+          name: ARACHNID-V2.4.2-Detailed-Walker-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
