@@ -2,7 +2,7 @@ name: Build ARACHNID V2.4
 on:
   push:
     branches: [main]
-    paths: ['ARACHNID_V2.4_GitHub_Build.zip', '.github/workflows/build.yml']
+    paths: ['ARACHNID_V2.4_GitHub_Build*.zip', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,9 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract V2.4 source package
         run: |
-          test -f ARACHNID_V2.4_GitHub_Build.zip
+          test -f 'ARACHNID_V2.4_GitHub_Build (3).zip'
           mkdir -p project
-          unzip -q ARACHNID_V2.4_GitHub_Build.zip -d project
+          unzip -q 'ARACHNID_V2.4_GitHub_Build (3).zip' -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
