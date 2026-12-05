@@ -21,6 +21,44 @@ jobs:
         working-directory: project
         run: |
           sed -i 's/removeCommandTag(/removeScoreboardTag(/g' src/main/java/dev/arachnid/Expansion.java src/main/java/dev/arachnid/PilotMod.java
+      - name: Apply V2.4.1 GUI hotfix
+        working-directory: project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def edit(file, old, new):
+              p = Path('src/main/java/dev/arachnid') / file
+              s = p.read_text()
+              assert old in s, (file, old)
+              p.write_text(s.replace(old,new,1))
+          edit('ControlPanelServer.java',
+              'return p.getMainHandStack().isOf(PilotMod.KEY)&&!p.isSpectator();',
+              'return (p.getMainHandStack().isOf(PilotMod.KEY)||p.getOffHandStack().isOf(PilotMod.KEY))&&!p.isSpectator();')
+          edit('ControlPanelServer.java',
+              'static void open(ServerPlayerEntity p){if(!eligible(p))return;',
+              'static void open(ServerPlayerEntity p){if(!key(p)){PilotMod.say(p,"Hold your ARACHNID access key in either hand.");return;}if(!eligible(p)){PilotMod.say(p,"Select the ARACHNID Pilot Origin or board an authorised mech first.");return;}if(!ServerPlayNetworking.canSend(p,STATE)){PilotMod.say(p,"Client terminal unavailable: install the same ARACHNID mod on client and server.");return;}')
+          edit('ControlPanelScreen.java',
+              '!client.player.getMainHandStack().isOf(PilotMod.KEY)',
+              '(!client.player.getMainHandStack().isOf(PilotMod.KEY)&&!client.player.getOffHandStack().isOf(PilotMod.KEY))')
+          edit('PilotMod.java',
+              'if(hand!=Hand.MAIN_HAND||player.isSpectator())return TypedActionResult.pass(held);if(held.isOf(KEY)){',
+              'if(player.isSpectator())return TypedActionResult.pass(held);if(held.isOf(KEY)){')
+          edit('PilotMod.java',
+              'if(player instanceof ServerPlayerEntity p&&ControlPanelServer.eligible(p)){ControlPanelServer.open(p);return TypedActionResult.consume(held);}return TypedActionResult.pass(held);}if(world.isClient',
+              'if(player instanceof ServerPlayerEntity p){ControlPanelServer.open(p);return TypedActionResult.consume(held);}return TypedActionResult.pass(held);}if(hand!=Hand.MAIN_HAND)return TypedActionResult.pass(held);if(world.isClient')
+          edit('PilotMod.java',
+              '});ServerLivingEntityEvents.ALLOW_DAMAGE.register',
+              '});net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->{if(player.isSpectator()||!player.getStackInHand(hand).isOf(KEY))return ActionResult.PASS;if(world.isClient)return ActionResult.SUCCESS;if(player instanceof ServerPlayerEntity p)ControlPanelServer.open(p);return ActionResult.CONSUME;});net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->{if(player.isSpectator()||!player.getStackInHand(hand).isOf(KEY))return ActionResult.PASS;if(world.isClient)return ActionResult.SUCCESS;if(player instanceof ServerPlayerEntity p)ControlPanelServer.open(p);return ActionResult.CONSUME;});ServerLivingEntityEvents.ALLOW_DAMAGE.register')
+          edit('PilotMod.java',
+              'static void publicAction(ServerPlayerEntity p,String a,String k){if(!pilot(p)',
+              'static void publicAction(ServerPlayerEntity p,String a,String k){if(a.equals("panel")){ControlPanelServer.open(p);return;}if(a.equals("panel_key")){if(!pilot(p)||p.isSpectator()){say(p,"Select the ARACHNID Pilot Origin first.");return;}if(count(p,KEY)==0){give(p,new ItemStack(KEY));say(p,"Replacement access key issued. Hold it and right-click.");}else say(p,"You already have an access key in your inventory.");return;}if(!pilot(p)')
+          edit('MechEntity.java',
+              '!p.getMainHandStack().isOf(PilotMod.KEY))))return;',
+              '!ControlPanelServer.key(p))))return;')
+          p=Path('build.gradle'); p.write_text(p.read_text().replace("2.4.0-preview","2.4.1-preview"))
+          p=Path('src/main/resources/fabric.mod.json'); p.write_text(p.read_text().replace("2.4.0-preview","2.4.1-preview"))
+          print('Applied terminal interaction and diagnostics patch')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,7 +79,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.4-Fabric-1.20.1
+          name: ARACHNID-V2.4.1-GUI-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
