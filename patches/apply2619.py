@@ -205,9 +205,9 @@ p=root/'OrbitalDrop.java';s=p.read_text();i=s.index('Vec3d next=m.getPos().add(0
   }
   '''+s[i:];p.write_text(s)
 # Sidearm: real shot feedback, tied to server-authoritative successful shot.
-edit('PilotAbilities.java','cd(p,"sideCd",20);e.damage','''cd(p,"sideCd",20);p.swingHand(Hand.MAIN_HAND,true);
+edit('PilotAbilities.java','cd(p,"sideCd",20);','''cd(p,"sideCd",20);p.getItemCooldownManager().set(SIDEARM,20);p.swingHand(Hand.MAIN_HAND,true);
   Vec3d start=p.getEyePos(),end=e.getEyePos();for(int i=1;i<=12;i++){Vec3d q=start.lerp(end,i/12d);p.getServerWorld().spawnParticles(ParticleTypes.FLAME,q.x,q.y,q.z,1,0,0,0,0);}
-  p.playSound(net.minecraft.sound.SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE,.55f,1.8f);e.damage''')
+  p.playSound(net.minecraft.sound.SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE,.55f,1.8f);''')
 # Client helmet HUD and boarding entrance fade. Avoid any changes to cabin
 # positions, cockpit controls, world view or interior dimension.
 (root/'PilotVisual2619.java').write_text('''package dev.arachnid;
