@@ -10,7 +10,7 @@ edit('MechEntity.java','balance262.tick();repair263.tick();systems257.bunk.tick(
 edit('MechEntity.java','balance262.snapshot(n);','balance262.snapshot(n);systems266.write(n);')
 edit('MechEntity.java','balance262.read(n);','balance262.read(n);systems266.read(n);')
 # Local compartment air quality augments existing finite shared oxygen tank.
-edit('LifeSupport256.java','&&m.base259.roomSafe(p))p.setAir','&&m.base259.roomSafe(p)&&m.systems266.oxygenSafe(p))p.setAir')
+edit('LifeSupport256.java','m.base259.roomSafe(p)','(m.base259.roomSafe(p)&&m.systems266.oxygenSafe(p))')
 # Replace only heading selection, preserving existing manual override, turn limit, and blocked-motion checks.
 p=root/'BaseServices259.java';s=p.read_text();a=s.index(' Vec3d heading(Vec3d target)');b=s.index(' void stock(',a)
 s=s[:a]+''' Vec3d heading(Vec3d target){return m.systems266.heading(target);}
