@@ -84,7 +84,7 @@ final class Systems257 {
    case "v257_locker"->s.openStorage(p,false);
    case "v257_fridge"->s.openStorage(p,true);
    case "v257_rest"->{if(s.still()&&inRoom(m,p,"LIVING ROOM")&&!s.rest.containsKey(p.getUuid())){s.rest.put(p.getUuid(),m.age+200);PilotMod.say(p,"Rest here for 10 seconds.");}}
-   case "v257_airlock"->{if(rear(m,p)&&s.still()&&s.airlockUser==null&&s.airlockDoor==0&&!s.doorOccupied(8)&&m.cabin254.walkers.values().stream().filter(a->"AIRLOCK".equals(CabinLayout254.room(a[0],a[1]))).count()==1){s.airlockUser=p.getUuid();s.entering=false;s.airlockTicks=0;PilotMod.say(p,"Airlock exit cycle: remain at aft end for 2 seconds.");}}
+   case "v257_airlock"->{if(rear(m,p)&&s.still()&&s.airlockUser==null&&s.airlockDoor==0&&!s.doorOccupied(8)&&m.cabin254.walkers.values().stream().filter(pos->"AIRLOCK".equals(CabinLayout254.room(pos[0],pos[1]))).count()==1){s.airlockUser=p.getUuid();s.entering=false;s.airlockTicks=0;PilotMod.say(p,"Airlock exit cycle: remain at aft end for 2 seconds.");}}
    case "v257_door"->{int i=number(k,Rooms255.DOORS.length);double[] pos=Cabin254.pos(m,p);if(i>=0&&pos!=null&&Rooms255.near(pos[0],pos[1],i)&&((s.locks&(1<<i))==0||m.canOperate(p)||s.insideDoor(pos,i))&&!(i==8&&s.airlockUser!=null))s.manual^=1<<i;}
    case "v257_ballast"->{if(s.seatedPilot(p)&&m.isTouchingWater())s.ballast=!s.ballast;}
    case "v257_lights"->{if(s.seatedPilot(p))s.lights=!s.lights;}
