@@ -344,6 +344,11 @@ jobs:
         run: |
           python3 ../patches/apply257.py
           cp ../patches/Test257.java Test257.java
+      - name: Apply V2.5.8 mobile sleeping bunk
+        working-directory: project
+        run: |
+          python3 ../patches/apply258.py
+          cp ../patches/Test258.java Test258.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -355,7 +360,7 @@ jobs:
         working-directory: project
         run: |
           mkdir -p /tmp/arachnid-tests
-          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253,CabinLayout254,Rooms255,OxygenRules256,SystemsRules257,SideRooms257}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java Test254.java Test255.java Test256.java Test257.java
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253,CabinLayout254,Rooms255,OxygenRules256,SystemsRules257,SideRooms257,BunkRules258}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java Test254.java Test255.java Test256.java Test257.java Test258.java
           java -cp /tmp/arachnid-tests TestMechState
           java -cp /tmp/arachnid-tests TestLeg
           java -cp /tmp/arachnid-tests dev.arachnid.Test249
@@ -367,13 +372,14 @@ jobs:
           java -cp /tmp/arachnid-tests dev.arachnid.Test255
           java -cp /tmp/arachnid-tests dev.arachnid.Test256
           java -cp /tmp/arachnid-tests dev.arachnid.Test257
+          java -cp /tmp/arachnid-tests dev.arachnid.Test258
       - name: Build Fabric mod
         working-directory: project
         run: gradle --no-daemon clean build
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.5.7-Mobile-Base-Fabric-1.20.1
+          name: ARACHNID-V2.5.8-Mobile-Bunk-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -386,7 +392,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.5.7-Server-Smoke-Report
+          name: ARACHNID-V2.5.8-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
