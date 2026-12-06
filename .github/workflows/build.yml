@@ -324,6 +324,11 @@ jobs:
         run: |
           python3 ../patches/apply253.py
           cp ../patches/Test253.java Test253.java
+      - name: Apply V2.5.4 walkable crew cabin
+        working-directory: project
+        run: |
+          python3 ../patches/apply254.py
+          cp ../patches/Test254.java Test254.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -335,7 +340,7 @@ jobs:
         working-directory: project
         run: |
           mkdir -p /tmp/arachnid-tests
-          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253,CabinLayout254}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java Test254.java
           java -cp /tmp/arachnid-tests TestMechState
           java -cp /tmp/arachnid-tests TestLeg
           java -cp /tmp/arachnid-tests dev.arachnid.Test249
@@ -343,13 +348,14 @@ jobs:
           java -cp /tmp/arachnid-tests dev.arachnid.Test251
           java -cp /tmp/arachnid-tests dev.arachnid.Test252
           java -cp /tmp/arachnid-tests dev.arachnid.Test253
+          java -cp /tmp/arachnid-tests dev.arachnid.Test254
       - name: Build Fabric mod
         working-directory: project
         run: gradle --no-daemon clean build
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.5.3-Jet-Cockpit-Fabric-1.20.1
+          name: ARACHNID-V2.5.4-Walkable-Cabin-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -362,7 +368,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.5.3-Server-Smoke-Report
+          name: ARACHNID-V2.5.4-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
