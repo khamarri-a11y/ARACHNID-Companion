@@ -409,6 +409,9 @@ jobs:
       - name: Apply V2.6.13 custom pilot gear and terrain-adaptive orbital landing
         working-directory: project
         run: python3 ../patches/apply2613.py
+      - name: Apply V2.6.14 orbital terrain grading
+        working-directory: project
+        run: python3 ../patches/apply2614.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -449,7 +452,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.13-Sectional-Physics-Fabric-1.20.1
+          name: ARACHNID-V2.6.14-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -469,14 +472,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.13-Client-Test
+          name: ARACHNID-V2.6.14-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.13-Server-Smoke-Report
+          name: ARACHNID-V2.6.14-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
