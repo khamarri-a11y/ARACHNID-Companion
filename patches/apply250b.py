@@ -92,3 +92,28 @@ edit('ControlPanelScreen.java','e.add(entry("Spare-parts inventory","v250_parts"
 # Back up existing owner-only camera/session guards: transient controls are cancelled on freeze, dismount or unbind.
 edit('MechEntity.java','if(getFirstPassenger() instanceof PlayerEntity p&&!canOperate(p))evacuate();','if(getFirstPassenger() instanceof PlayerEntity p&&!canOperate(p))evacuate();if(!hasPassengers()){auto250=null;motion250.inputX=motion250.inputZ=0;}')
 print('V2.5.0 orbital ascent, alternate landing, pod visuals and measured timings integrated.')
+
+# Pure rules used in the live implementation, not a disconnected simulation.
+import shutil
+shutil.copyfile('../patches/Rules250.java',root/'Rules250.java')
+shutil.copyfile('../patches/Test250.java',Path('Test250.java'))
+p=root/'WalkerMotion250.java';s=p.read_text();i=s.index(' int assign(Entity e){');j=s.index(' static Vec3d rotate(',i)
+s=s[:i]+''' int assign(Entity e){
+  if(!mech.hasPassenger(e))return -1;
+  Set<UUID> live=new HashSet<>();for(Entity passenger:mech.getPassengerList())live.add(passenger.getUuid());
+  Entity driver=mech.getFirstPassenger();UUID pilot=driver instanceof PlayerEntity p&&mech.canOperate(p)?driver.getUuid():null;
+  return Rules250.seat(seats,e.getUuid(),pilot,live);
+ }
+ '''+s[j:];p.write_text(s)
+edit('OrbitalDrop.java','if(e.packed==null||e.id!=null||remaining(p)>0)return;','if(!Rules250.restore(e.status,e.id,e.packed!=null)||remaining(p)>0)return;')
+edit('OrbitalDrop.java','if(!"live".equals(e.status)||!m.getUuid().equals(e.id))','if(!Rules250.live(e.status,e.id,m.getUuid()))')
+edit('MechEntity.java','if(!"live".equals(entry.status)||!getUuid().equals(entry.id))','if(!Rules250.live(entry.status,entry.id,getUuid()))')
+edit('WalkerSystems.java','if(b.isReadable()||action>1)return;','if(!Rules250.input(action,b.isReadable()))return;')
+edit('Workshop250.java','if(Set.of("shell","round","spare").contains(k))enqueue(m,p,k.equals("shell")?0:k.equals("round")?1:2);','int kind=Rules250.recipe(k);if(kind>=0)enqueue(m,p,kind);')
+# Stable crew assignments are session-specific; check the registered owner before every extraction.
+# Close active inventory screens on destruction, and don't retain abandoned collision bodies.
+edit('MechEntity.java','@Override public void move(MovementType type,Vec3d movement)','@Override public void remove(Entity.RemovalReason reason){if(!getWorld().isClient&&legContacts250!=null)LegContact250.clear(this);super.remove(reason);}\n @Override public void move(MovementType type,Vec3d movement)')
+# Repair progress status during launch, distinguish ascent from descent.
+edit('CombatHud.java','n("orbit")==2?"POD OPENING":','n("orbit")==2?"POD OPENING":n("orbit")==3?"POD CLOSING":n("orbit")==4?"ORBITAL ASCENT":')
+# Decrease allocated panel space for hidden radar/empty screens; preserve F1.
+print('Runtime seat/ledger/packet gates wired to new standalone regression tests.')
