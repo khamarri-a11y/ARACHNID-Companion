@@ -387,6 +387,11 @@ jobs:
         run: |
           python3 ../patches/apply266.py
           cp ../patches/Test266.java Test266.java
+      - name: Apply V2.6.7 physical access and navigation
+        working-directory: project
+        run: |
+          python3 ../patches/apply267.py
+          cp ../patches/Test267.java Test267.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -398,7 +403,7 @@ jobs:
         working-directory: project
         run: |
           mkdir -p /tmp/arachnid-tests
-          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253,CabinLayout254,Rooms255,OxygenRules256,SystemsRules257,SideRooms257,BunkRules258,BaseRules259,BerthLayout259,Deck260,BalanceRules262,RepairRules263,RouteRules266}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java Test254.java Test255.java Test256.java Test257.java Test258.java Test259.java Test260.java Test261.java Test262.java Test263.java Test264.java Test266.java
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250,CockpitLayout251,LeverLayout252,JetLayout253,CabinLayout254,Rooms255,OxygenRules256,SystemsRules257,SideRooms257,BunkRules258,BaseRules259,BerthLayout259,Deck260,BalanceRules262,RepairRules263,RouteRules266,AccessRules267}.java TestMechState.java TestLeg.java Test249.java Test250.java Test251.java Test252.java Test253.java Test254.java Test255.java Test256.java Test257.java Test258.java Test259.java Test260.java Test261.java Test262.java Test263.java Test264.java Test266.java Test267.java
           java -cp /tmp/arachnid-tests TestMechState
           java -cp /tmp/arachnid-tests TestLeg
           java -cp /tmp/arachnid-tests dev.arachnid.Test249
@@ -418,13 +423,14 @@ jobs:
           java -cp /tmp/arachnid-tests dev.arachnid.Test263
           java -cp /tmp/arachnid-tests dev.arachnid.Test264
           java -cp /tmp/arachnid-tests dev.arachnid.Test266
+          java -cp /tmp/arachnid-tests dev.arachnid.Test267
       - name: Build Fabric mod
         working-directory: project
         run: gradle --no-daemon clean build
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.6-Engineering-Fabric-1.20.1
+          name: ARACHNID-V2.6.7-Physical-Access-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -432,12 +438,12 @@ jobs:
           if-no-files-found: error
       - name: Dedicated server startup and entity smoke test
         working-directory: project
-        run: python3 ../patches/smoke266.py
+        run: python3 ../patches/smoke267.py
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.6-Server-Smoke-Report
+          name: ARACHNID-V2.6.7-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
