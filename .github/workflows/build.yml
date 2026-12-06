@@ -306,6 +306,9 @@ jobs:
       - name: Apply V2.5.0 mechanical overhaul
         working-directory: project
         run: python3 ../patches/apply250.py
+      - name: Apply V2.5.0 orbital and reliability updates
+        working-directory: project
+        run: python3 ../patches/apply250b.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -317,10 +320,11 @@ jobs:
         working-directory: project
         run: |
           mkdir -p /tmp/arachnid-tests
-          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249}.java TestMechState.java TestLeg.java Test249.java
+          javac --release 17 -d /tmp/arachnid-tests src/main/java/dev/arachnid/{MechState,Modules,LegMath,HudLayout249,Rules250}.java TestMechState.java TestLeg.java Test249.java Test250.java
           java -cp /tmp/arachnid-tests TestMechState
           java -cp /tmp/arachnid-tests TestLeg
           java -cp /tmp/arachnid-tests dev.arachnid.Test249
+          java -cp /tmp/arachnid-tests dev.arachnid.Test250
       - name: Build Fabric mod
         working-directory: project
         run: gradle --no-daemon clean build
