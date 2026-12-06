@@ -21,16 +21,16 @@ final class CockpitControls251 {
  static void clear(ServerPlayerEntity p){ARMED.remove(p);AIM_AUTO.remove(p);EJECT.remove(p);}
  static void tick(net.minecraft.server.MinecraftServer server){for(ServerPlayerEntity p:server.getPlayerManager().getPlayerList())if(!(p.getVehicle() instanceof MechEntity m)||!driver(m,p))clear(p);}
  static void autoAim(MechEntity m,ServerPlayerEntity p){if(!driver(m,p)||!m.getUuid().equals(AIM_AUTO.get(p))||hit(m,p.getEyePos(),p.getRotationVec(1))>=0)return;AIM_AUTO.remove(p);ControlPanelServer.execute(p,"v250_autopilot","");}
- static void snapshot(MechEntity m,ServerPlayerEntity p,NbtCompound n){n.putInt("cockpitArm251",armed(m,p));n.putBoolean("cockpitAuto251",driver(m,p)&&m.getUuid().equals(AIM_AUTO.get(p)));n.putInt("cockpitSelection251",m.s.selection);n.putBoolean("cockpitEject251",EJECT.getOrDefault(p,-100)>=p.age);}
+ static void snapshot(MechEntity m,ServerPlayerEntity p,NbtCompound n){n.putInt("cockpitArm251",armed(m,p));n.putBoolean("cockpitAuto251",driver(m,p)&&m.getUuid().equals(AIM_AUTO.get(p)));n.putInt("cockpitSelection251",m.s.selection);n.putBoolean("cockpitEco251",m.s.economy);n.putBoolean("cockpitCounter251",m.s.counterfire);n.putBoolean("cockpitAutoRunning251",m.auto250!=null);n.putBoolean("cockpitEject251",EJECT.getOrDefault(p,-100)>=p.age);}
  static void arm(MechEntity m,ServerPlayerEntity p,int weapon){
   int previous=armed(m,p);if(previous==weapon){clear(p);m.s.charge=-1;PilotMod.say(p,"Cockpit weapon safety ON.");}
   else{ARMED.put(p,new Armed(m.getUuid(),weapon));m.s.charge=-1;PilotMod.say(p,"Weapon armed. Aim outside and left-click. Press ARM again to safe.");}
  }
  static void fire(MechEntity m,ServerPlayerEntity p){
-  if(!driver(m,p)||hit(m,p.getEyePos(),p.getRotationVec(1))>=0)return;
+  if(!driver(m,p)||hit(m,p.getEyePos(),p.getRotationVec(1))>=0||p.getPitch()>55)return;
   int w=armed(m,p);if(w<0)return;
   if(w==6||w==7)ControlPanelServer.execute(p,w==6?"mg":"missile","");
-  else ControlPanelServer.execute(p,"fire","");
+  else if(w==m.s.selection)ControlPanelServer.execute(p,"fire","");else{clear(p);m.s.charge=-1;PilotMod.say(p,"Weapon selection changed. Re-arm using the cockpit.");}
  }
  static void act(MechEntity m,ServerPlayerEntity p,int index){
   if(!driver(m,p)||index<0||index>=CockpitLayout251.COUNT)return;
