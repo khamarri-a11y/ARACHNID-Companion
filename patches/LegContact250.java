@@ -21,7 +21,7 @@ public final class LegContact250 extends Entity {
  void link(MechEntity m,int i){parent=m.getUuid();leg=i;dataTracker.set(PARENT,m.getId());}
  @Override public boolean isCollidable(){return !isRemoved();}
  @Override public boolean canHit(){return !isRemoved();}
- @Override public boolean canCollideWith(Entity e){MechEntity m=parent();return e!=m&&!(e instanceof LegContact250)&&!(e instanceof ServicePod)&&!(m!=null&&m.hasPassenger(e))&&super.canCollideWith(e);}
+ @Override public boolean collidesWith(Entity e){MechEntity m=parent();return e!=m&&!(e instanceof LegContact250)&&!(e instanceof ServicePod)&&!(m!=null&&m.hasPassenger(e))&&super.collidesWith(e);}
  @Override public boolean damage(DamageSource source,float amount){MechEntity m=parent();if(getWorld().isClient||m==null||m.frozen()||!m.isAlive()||OrbitalDrop.active(m)||leg<0||leg>=6||!Float.isFinite(amount)||amount<=0)return false;
   if(source.getAttacker()!=null&&m.friendly(source.getAttacker()))return false;
   boolean hit=m.damage(source,amount*.65f);if(hit){m.s.parts[3+leg]=Math.max(0,m.s.parts[3+leg]-(int)Math.ceil(amount*3));m.sync();}return hit;
