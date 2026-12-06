@@ -3,7 +3,7 @@ import shutil,re
 root=Path('src/main/java/dev/arachnid')
 def edit(file,old,new):
  p=root/file;s=p.read_text();assert old in s,(file,old);p.write_text(s.replace(old,new,1))
-for name in ('RouteRules266.java','Systems266.java','SystemsSmoke266.java'):
+for name in ('RouteRules266.java','Systems266.java','SystemsSmoke266.java','EngineeringVisual266.java'):
  shutil.copyfile('../patches/'+name,root/name)
 edit('MechEntity.java','final Repair263 repair263=new Repair263(this);','final Repair263 repair263=new Repair263(this);final Systems266 systems266=new Systems266(this);')
 edit('MechEntity.java','balance262.tick();repair263.tick();systems257.bunk.tick(w);','balance262.tick();systems266.tick(w);repair263.tick();systems257.bunk.tick(w);')
@@ -51,6 +51,10 @@ s=s.replace('if(i==0)return null;','if(i==0){previousMount=null;filteredOffset=n
 s=s.replace('m.getPos().add(PassengerTurrets.worldVector(m,offset));var hit=','smooth(m,i,offset);var hit=')
 s=s.replace('new Vec3d(0,4.9,-3.7)','new Vec3d(0,8.3,-3.7)').replace('new Vec3d(0,4.9,7.3)','new Vec3d(0,8.3,7.3)').replace('new Vec3d(0,5.7,.5)','new Vec3d(0,8.7,.5)')
 p.write_text(s)
+# Existing protected excavation now drives a delayed mining arm instead of instantaneous breaking.
+p=root/'Systems257.java';s=p.read_text();a=s.index('   case "v257_mine"');b=s.index('   case "v257_nav"',a);s=s[:a]+'   case "v257_mine"->m.systems266.beginMine(p);\n'+s[b:];p.write_text(s)
+edit('Systems257.java','m.balance262.snapshot(n);','m.balance262.snapshot(n);m.systems266.visualSnapshot(n);')
+edit('CabinVisual254.java','DeckVisual260.shell(p,m,b,l);','DeckVisual260.shell(p,m,b,l);EngineeringVisual266.arm(p,m,b,l);')
 # Close a real security gap: kitchen screen access requires an unlocked, safe room.
 # Additional power guard for the old direct repair actions.
 p=root/'ControlPanelServer.java';s=p.read_text()
