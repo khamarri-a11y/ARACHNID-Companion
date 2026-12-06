@@ -427,6 +427,9 @@ jobs:
       - name: Apply V2.6.20 boarding and texture fixes
         working-directory: project
         run: python3 ../patches/apply2620.py
+      - name: Apply V2.6.21 equipment room battery charger
+        working-directory: project
+        run: python3 ../patches/apply2621.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -467,7 +470,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.20-Sectional-Physics-Fabric-1.20.1
+          name: SET-V2.6.21-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -487,14 +490,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.20-Client-Test
+          name: SET-V2.6.21-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.20-Server-Smoke-Report
+          name: SET-V2.6.21-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
