@@ -22,7 +22,7 @@ edit('MechEntity.java','if(movement.horizontalLengthSquared()>.001){setYaw(p.get
 edit('MechEntity.java','int i=getPassengerList().indexOf(passenger);double[][] slots=', 'int i=WalkerMotion250.slot(this,passenger);if(i<0)i=getPassengerList().indexOf(passenger);double[][] slots=')
 edit('MechEntity.java','if(p.startRiding(this)){hatch=20;s.mode=1;return ActionResult.CONSUME;}return ActionResult.FAIL;','if(!isOnGround()||frozen()||board250.size()>=6&&!board250.containsKey(p.getUuid())||getVelocity().horizontalLengthSquared()>.005)return ActionResult.FAIL;board250.putIfAbsent(p.getUuid(),age+15);hatch=30;return ActionResult.CONSUME;')
 edit('MechEntity.java','@Override public boolean isCollidable(){return isAlive();}','''@Override public boolean isCollidable(){return isAlive();}
- @Override public boolean canCollideWith(Entity e){return !(e instanceof LegContact250 l&&l.parent()==this)&&super.canCollideWith(e);}
+ @Override public boolean collidesWith(Entity e){return !(e instanceof LegContact250 l&&l.parent()==this)&&super.collidesWith(e);}
  @Override public void move(MovementType type,Vec3d movement){super.move(type,motion250==null?movement:motion250.constrain(movement));}
  void boarding250(ServerWorld w){for(var it=board250.entrySet().iterator();it.hasNext();){var x=it.next();if(age<x.getValue())continue;it.remove();ServerPlayerEntity p=w.getServer().getPlayerManager().getPlayer(x.getKey());if(p==null||p.getWorld()!=w||!p.isAlive()||p.getVehicle()!=null||p.squaredDistanceTo(this)>36||!authorized(p)||frozen()||!isOnGround()||getVelocity().horizontalLengthSquared()>.005)continue;if(p.startRiding(this)){motion250.assign(p);hatch=20;s.mode=1;}}}
  ''')
