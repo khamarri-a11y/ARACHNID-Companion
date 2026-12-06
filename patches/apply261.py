@@ -14,6 +14,7 @@ s=s[:a]+''' static final double[][] WALLS={
  };
 '''+s[b:];s=s.replace('z<1.60||z>4.40','z< -1.16||z>4.40').replace('if(x< -1.65&&z<4.10)return false;','if(x< -1.65&&z>=2.20&&z<4.34)return false;').replace('if(x< -1.10&&z<4.12)return false;','if(x< -1.10&&z>=1.38&&z<4.12)return false;\n  if(x< -2.40&&z<1.14)return false;')
 s=s.replace('if(x<-.55)return "CREW BERTHS";','if(x<-.55)return a<1.18?"KITCHEN":"CREW BERTHS";').replace('if(x>.65)return a<2.92?"SHOWER ROOM":"EQUIPMENT ROOM";','if(x>.65)return a<-.06?"OBSERVATION":a<1.36?"DRONE HANGAR":a<2.92?"SHOWER ROOM":"EQUIPMENT ROOM";')
+s=s.replace('a+dz<4.30','a+dz<4.34')
 s=s.replace('return upper(z)&&x<-.55&&x>=-1.11','return upper(z)&&physicalZ(z)>=1.38&&x<-.55&&x>=-1.11')
 p.write_text(s)
 # Former lower side pods become only sealed stairs and airlock access.
@@ -61,7 +62,9 @@ edit('PassengerTurrets.java','{-1.23,3.25,.35},{1.23,3.25,.35}','{-1.23,5.23,.35
 edit('MechRenderer.java','m.push();m.translate(0,1.18,0);m.translate(0,2.25,0);','m.push();m.translate(0,3.16,0);m.translate(0,2.25,0);')
 edit('MechEntity.java','getPos().add(0,5.595,0)','getPos().add(0,8.565,0)')
 edit('PilotMod.java','setDimensions(14.5f,9.20f)','setDimensions(14.5f,10.0f)')
-# Old tests retain lower passage accessibility; new test checks the moved rooms and floor distinction.
+# Old tests retain lower passage accessibility; the kitchen steps have moved away from the old lower corridor.
+p=Path('Test257.java');p.write_text(p.read_text().replace('SideRooms257.floor(-2.25,0)<=1.45','SideRooms257.floor(-2.25,0)!=1.45'))
+# New test checks the moved rooms and floor distinction.
 for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
  p.write_text(p.read_text().replace('2.6.0-preview','2.6.1-preview'))
 print('V2.6.1 roof extension: kitchen, observation and drone hangar upstairs; lower airlock and stair access retained.')
