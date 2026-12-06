@@ -5,12 +5,13 @@ final class Deck260 {
  static boolean upper(double z){return z>=OFFSET;}
  static double physicalZ(double z){return upper(z)?z-OFFSET:z;}
  static boolean stair(double x,double z){return !upper(z)&&x>=-2.62&&x<=-1.88&&z>=STAIR_START&&z<=STAIR_END+.001;}
+ static final double[][] WALLS={{-.59,1.38,-.53,2.46},{-.59,3.38,-.53,4.62},{.53,1.38,.59,1.76},{.53,2.62,.59,3.30},{.53,4.22,.59,4.62},{.59,2.88,2.85,2.96}};
  static boolean freeUpper(double x,double z){
   if(!Double.isFinite(x)||!Double.isFinite(z)||Math.abs(x)>2.62||z<1.60||z>4.40)return false;
   if(x< -1.65&&z<4.10)return false; // open stairwell
   if(x< -1.10&&z<4.12)return false; // bunk frames
   if(x>2.10)return false; // cabinets
-  if(x> .65&&Math.abs(z-2.92)<.26)return false; // shower/equipment partition
+  for(double[] a:WALLS)if(x+.22>a[0]&&x-.22<a[2]&&z+.22>a[1]&&z-.22<a[3])return false;
   return true;
  }
  static boolean bounds(double x,double z){return upper(z)?freeUpper(x,physicalZ(z)):stair(x,z);}
