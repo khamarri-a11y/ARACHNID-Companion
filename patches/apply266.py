@@ -23,7 +23,7 @@ edit('WalkerMotion250.java','lastLocal[i]=local(mech,feet[i]);','lastLocal[i]=fe
 # Stagger foot updates and avoid repeating raycasts every tick on already-supported legs.
 edit('WalkerMotion250.java','feet[i]==null||feet[i].squaredDistanceTo(ideal)>1.5||mech.age%10==i','feet[i]==null&&mech.age%6==i||feet[i]!=null&&(feet[i].squaredDistanceTo(ideal)>1.5||mech.age%10==i)')
 # Seat uniqueness: re-check the owner slot before assigning. Preserve six seats and all crew abilities.
-edit('WalkerMotion250.java','if(e instanceof PlayerEntity p&&mech.canOperate(p)){seats[0]=e.getUuid();return 0;}','if(e instanceof PlayerEntity p&&mech.canOperate(p)){UUID driver=seats[0];if(driver!=null&&!driver.equals(e.getUuid())&&mech.getPassengerList().stream().anyMatch(v->v.getUuid().equals(driver)))return -1;seats[0]=e.getUuid();return 0;}')
+edit('Rules250.java','if(player.equals(driver)){seats[0]=player;return 0;}','if(player.equals(driver)){if(seats[0]!=null&&!seats[0].equals(player)&&live.contains(seats[0]))return -1;seats[0]=player;return 0;}')
 # Read-only owner recovery information works when no walker is loaded.
 edit('ControlPanelServer.java','if(Balance262.execute(p,a,k)||','if(Systems266.execute(p,a,k)||Balance262.execute(p,a,k)||')
 edit('ControlPanelServer.java','WalkerSystems.snapshot(p,n);n.putString("note",note);','WalkerSystems.snapshot(p,n);Systems266.snapshot(p,n);n.putString("note",note);')
