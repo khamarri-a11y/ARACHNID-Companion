@@ -95,6 +95,11 @@ final class Systems257 {
    case "v257_foam"->{if(s.engine(p)&&s.foam<=4&&PilotMod.count(p,Items.SNOWBALL)>=4){PilotMod.take(p,Items.SNOWBALL,4);s.foam+=4;}}
    case "v257_replace"->{int i=number(k,3);if(i>=0&&s.engine(p)&&s.still()&&inRoom(m,p,"ENGINE ROOM")&&m.s.parts[i]<100&&m.s.energy>=35&&PilotMod.count(p,PilotMod.SPARE)>0&&m.s.pay(35)){PilotMod.take(p,PilotMod.SPARE,1);m.s.parts[i]=100;if(i==2)s.flood=0;}}
    case "v257_drain"->{if(s.engine(p)&&m.s.parts[2]>=50&&m.s.pay(25))s.flood=Math.max(0,s.flood-25);}
+   case "v257_mine"->{if(s.seatedPilot(p)&&s.still()&&s.power(SystemsRules257.WORKSHOP)&&m.s.energy>=25&&m.s.energy-25>=SystemsRules257.reserve(s.mode)&&!p.isCreative()){
+    var hit=p.raycast(8,1,false);if(hit instanceof net.minecraft.util.hit.BlockHitResult b&&hit.getType()==HitResult.Type.BLOCK){BlockPos pos=b.getBlockPos();var w=p.getServerWorld();var block=w.getBlockState(pos);
+     if(w.getWorldBorder().contains(pos)&&w.canPlayerModifyAt(p,pos)&&w.getBlockEntity(pos)==null&&block.getHardness(w,pos)>=0&&p.getMainHandStack().getItem() instanceof PickaxeItem&&p.getMainHandStack().isSuitableFor(block)&&p.interactionManager.tryBreakBlock(pos))m.s.pay(25);
+    }
+   }}
    case "v257_nav"->{PilotMod.say(p,"Position "+m.getBlockPos().toShortString()+" | seabed depth "+s.depth+" | sonar floor "+s.sonarRange+" | contacts "+s.sonarContacts+(m.auto250==null?" | manual":" | route active"));}
   }m.sync();m.life256.sync();return true;
  }
