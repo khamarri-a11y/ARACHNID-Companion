@@ -57,7 +57,7 @@ s=s.replace(' static double terrain(', ''' Vec3d support268(Vec3d v){
 assert 'Vec3d support268(' in s;p.write_text(s)
 
 # Dry state must be known, room-specific, and not infer safety from absent telemetry.
-edit('SystemsClient257.java','return a.length<=i||a[i]<70;','return i>=0&&i<a.length&&a[i]>=0&&a[i]<70;')
+edit('SystemsClient257.java','return (a.length<=i||a[i]<70)&&!(i==10&&m.oxygenView256().getInt("AirlockDoor257")>0);','return i>=0&&i<a.length&&a[i]>=0&&a[i]<70&&!(i==10&&m.oxygenView256().getInt("AirlockDoor257")>0);')
 # Preserve deliberate access interlock even while a repair job is being cancelled.
 edit('Access267.java','if(p==null||!Cabin254.valid(m,p)||!m.engineer(p)||!m.balance262.stationary()||m.combatTicks>0||!repairNear(p,repairPart))','if(p==null||!Cabin254.valid(m,p)||!m.engineer(p)||!m.balance262.stationary()||m.frozen()||m.combatTicks>0||!repairNear(p,repairPart)||m.s.energy<35||PilotMod.count(p,PilotMod.SPARE)<1)')
 # Two-phase withdrawal/insertion visual for the existing starboard components.
