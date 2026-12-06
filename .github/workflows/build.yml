@@ -442,6 +442,9 @@ jobs:
       - name: Apply V2.6.25 internal physical lift
         working-directory: project
         run: python3 ../patches/apply2625.py
+      - name: Apply V2.6.26 remaining cabin features and safety repairs
+        working-directory: project
+        run: python3 ../patches/apply2626.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -482,7 +485,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.25-Sectional-Physics-Fabric-1.20.1
+          name: SET-V2.6.26-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -502,14 +505,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.25-Client-Test
+          name: SET-V2.6.26-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.25-Server-Smoke-Report
+          name: SET-V2.6.26-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
