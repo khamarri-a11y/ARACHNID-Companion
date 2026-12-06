@@ -400,6 +400,9 @@ jobs:
         run: |
           python3 ../patches/apply269.py
           cp ../patches/Test269.java Test269.java
+      - name: Apply V2.6.10 load support and outside lighting
+        working-directory: project
+        run: python3 ../patches/apply2610.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -440,7 +443,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.9-Sectional-Physics-Fabric-1.20.1
+          name: ARACHNID-V2.6.10-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -452,7 +455,6 @@ jobs:
       - name: Graphical client and shader initialization
         working-directory: project
         timeout-minutes: 4
-        continue-on-error: true
         run: |
           set -o pipefail
           LIBGL_ALWAYS_SOFTWARE=1 JAVA_TOOL_OPTIONS="-Darachnid.test268.client=true" timeout 210 xvfb-run -a gradle --no-daemon runClient 2>&1 | tee client269.log
@@ -461,14 +463,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.9-Client-Test
+          name: ARACHNID-V2.6.10-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ARACHNID-V2.6.9-Server-Smoke-Report
+          name: ARACHNID-V2.6.10-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
