@@ -45,7 +45,7 @@ s=s.replace(' private SystemsClient257(){}',''' private SystemsClient257(){}
  private static Entity previousMount;private static int previousView=-1;private static Vec3d filteredOffset;
  private static Vec3d smooth(MechEntity m,int view,Vec3d offset){
   if(previousMount!=m||previousView!=view||filteredOffset==null||filteredOffset.squaredDistanceTo(offset)>25){previousMount=m;previousView=view;filteredOffset=offset;}else filteredOffset=filteredOffset.lerp(offset,.35);
-  return m.getPos().add(PassengerTurrets.worldVector(m,filteredOffset));
+  float t=MinecraftClient.getInstance().getTickDelta();return m.getLerpedPos(t).add(filteredOffset.rotateY((float)Math.toRadians(180-net.minecraft.util.math.MathHelper.lerpAngleDegrees(t,m.prevYaw,m.getYaw()))));
  }''')
 s=s.replace('if(i==0)return null;','if(i==0){previousMount=null;filteredOffset=null;return null;}')
 s=s.replace('m.getPos().add(PassengerTurrets.worldVector(m,offset));var hit=','smooth(m,i,offset);var hit=')
