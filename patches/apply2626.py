@@ -40,7 +40,7 @@ final class RoomCamera2626{
  }
 }''')
 edit('ControlPanelServer.java','if(DeckLift2625.execute(p,a)||','if(RoomCamera2626.execute(p,a,k)||DeckLift2625.execute(p,a)||')
-edit('SystemsClient257.java','if(i==0)return null;','''if(i==0)return null;
+edit('SystemsClient257.java','if(i==0){previousMount=null;filteredOffset=null;return null;}','''if(i==0){previousMount=null;filteredOffset=null;return null;}
   if(i>=5){Vec3d offset=RoomCamera2626.point(i-5);if(offset==null)return null;return m.getPos().add(PassengerTurrets.worldVector(m,offset));}''')
 # Keep local interior visible in room cameras. Cancel weapon and movement
 # input while monitoring; the player stays in their real seat/walk position.
@@ -133,7 +133,6 @@ final class SidearmService2626{
   p.getInventory().markDirty();PilotMod.say(p,"Sidearm Mk "+(old+2)+": "+damage(s)+" damage, "+range(s)+" blocks, "+cooldown(s)+" ticks cooldown.");
  }
 }''')
-edit('PilotAbilities.java','new Item(new Item.Settings().maxCount(1)))','new Item(new Item.Settings().maxCount(1)))') # no new item identity
 p=root/'PilotAbilities.java';s=p.read_text();a=s.index(' static void sidearm(');b=s.index('\n static ',a+1)
 part=s[a:b];assert 'aimed(p,24,' in part and 'cd(p,"sideCd",20)' in part
 part=part.replace('LivingEntity e=aimed(p,24,','ItemStack weapon=SidearmService2626.weapon(p);LivingEntity e=aimed(p,SidearmService2626.range(weapon),').replace('cd(p,"sideCd",20)','cd(p,"sideCd",SidearmService2626.cooldown(weapon))').replace('set(SIDEARM,20)','set(SIDEARM,SidearmService2626.cooldown(weapon))').replace('playerAttack(p),4)','playerAttack(p),SidearmService2626.damage(weapon))')
