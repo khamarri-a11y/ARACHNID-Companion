@@ -76,7 +76,7 @@ final class Systems266 {
   var block=w.getBlockState(pos);var tool=p.getMainHandStack();
   if(block.isAir()||block.getHardness(w,pos)<0||!(tool.getItem() instanceof net.minecraft.item.PickaxeItem)||!tool.isSuitableFor(block)||p.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos))>9*9)return false;
   var hit=w.raycast(new RaycastContext(p.getEyePos(),Vec3d.ofCenter(pos),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
-  return hit instanceof BlockHitResult b&&hit.getType()==HitResult.Type.BLOCK&&pos.equals(b.getBlockPos());
+  return hit.getType()==HitResult.Type.BLOCK&&pos.equals(hit.getBlockPos());
  }
  void beginMine(ServerPlayerEntity p){
   if(mineTicks>0||mineRetract>0)return;var hit=p.raycast(8,1,false);
