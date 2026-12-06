@@ -26,9 +26,9 @@ final class Access2619 {
   MechEntity m=ControlPanelServer.resolve(p);
   if(m==null||!Authority268.live(m)||!m.authorized(p))return true;
   if(a.equals("set_lift")){
-   if(!m.access267.deployed()||!Board2616.ready(m,p)||!m.access267.safe(p,AccessRules267.TIP,AccessRules267.Z)){PilotMod.say(p,"Deploy ramp, stand near its foot and keep walker stationary.");return true;}
+   if(!m.access267.deployed()||(!Board2616.ready(m,p)&&p.getVehicle()!=m)||!m.access267.safe(p,AccessRules267.TIP,AccessRules267.Z)){PilotMod.say(p,"Deploy ramp, stand near its foot and keep walker stationary.");return true;}
    Vec3d tip=m.access267.world(AccessRules267.TIP,AccessRules267.floor(AccessRules267.TIP),AccessRules267.Z);
-   if(p.getPos().squaredDistanceTo(tip)>6.25||!p.startRiding(m))return true;
+   if(p.getPos().squaredDistanceTo(tip)>6.25||(p.getVehicle()!=m&&!p.startRiding(m)))return true;
    m.motion250.assign(p);m.cabin254.walkers.put(p.getUuid(),new double[]{AccessRules267.TIP,AccessRules267.Z});m.lift2619=p.getUuid();m.cabin254.sync();
    PilotMod.say(p,"Boarding lift rising.");
   }else if(p.getVehicle()==m){
@@ -60,7 +60,7 @@ final class Access2619 {
 edit('MechEntity.java','boolean orbitCorrected250,orbitPrepared2614;','boolean orbitCorrected250,orbitPrepared2614;java.util.UUID lift2619;')
 edit('MechEntity.java','access267.tick(w);','access267.tick(w);Access2619.lift(this,w);Access2619.tick(this,w);')
 edit('ControlPanelServer.java','if(Board2616.execute(p,a))return;','if(Access2619.execute(p,a)||Board2616.execute(p,a))return;')
-edit('ControlPanelScreen.java','if(tab==0&&!mounted())e.add(entry("Board walker (within 11m)","set_board","",this::human));','''if(tab==0&&!mounted()){e.add(entry("Board walker (within 11m)","set_board","",this::human));e.add(entry("Boarding lift (at ramp foot)","set_lift","",this::human));}if(tab==0&&mounted())e.add(entry("Safe emergency exit","set_exit_safe","",()->true));''')
+edit('ControlPanelScreen.java','if(tab==0&&!mounted())e.add(entry("Board walker (within 11m)","set_board","",this::human));','''if(tab==0&&!mounted()){e.add(entry("Board walker (within 11m)","set_board","",this::human));e.add(entry("Boarding lift (at ramp foot)","set_lift","",this::human));}if(tab==0&&mounted()){e.add(entry("Boarding lift (at ramp foot)","set_lift","",()->true));e.add(entry("Safe emergency exit","set_exit_safe","",()->true));}''')
 # While a lift is moving the passenger remains in the original bounded cabin
 # coordinate protocol. Manual walking resumes after the lift stops.
 edit('Cabin254.java','void move(ServerPlayerEntity p,int mask){','void move(ServerPlayerEntity p,int mask){if(p.getUuid().equals(m.lift2619))return;')
@@ -92,7 +92,7 @@ edit('HullProxy268.java','static Box shape(MechEntity m,int index){','static Box
 edit('HullProxy268.java','if(index/2==Hull267.DOOR)','if(index>=HULL_COUNT)return HullPhysics268.intact(m,(index-HULL_COUNT)/6);if(index/2==Hull267.DOOR)')
 # Don't use terrain support as an entity-interaction barrier; no extra broad
 # collision envelope. Fix foot contact updates on sectional support.
-edit('WalkerMotion250.java','boolean active=!OrbitalDrop.active(mech)&&mech.isOnGround()&&!mech.isTouchingWater();','boolean active=!OrbitalDrop.active(mech)&&Board2616.grounded(mech)&&!mech.isTouchingWater();')
+p=root/'WalkerMotion250.java';s=p.read_text();s=s.replace('mech.isOnGround()','Board2616.grounded(mech)');p.write_text(s)
 # Additional geometry on original limbs; shared leg pose used by renderer and
 # collision. Preserve visible foot articulation and power state.
 p=root/'MechRenderer.java';s=p.read_text()
