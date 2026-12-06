@@ -1,11 +1,12 @@
 from pathlib import Path
+import re
 root=Path('src/main/java/dev/arachnid')
 def edit(file,old,new):
  p=root/file;s=p.read_text();assert old in s,(file,old);p.write_text(s.replace(old,new,1))
 
 # Origin binding issues the starter kit once and stores the chassis in the
 # authoritative ledger. No entity is spawned until the pilot requests a pod.
-edit('PilotMod.java','MechEntity m=spawnNear(p);if(m==null){say(p,"Clear a 4×4×4 area for your starter mech.");return;}','MechEntity m=MECH.create(p.getServerWorld());if(m==null)return;')
+p=root/'PilotMod.java';s=p.read_text();a=s.index(' static void bind(');b=s.index('\n',a);line=s[a:b];line,n=re.subn(r'MechEntity m=spawnNear\(p\);if\(m==null\)\{[^}]*\}', 'MechEntity m=MECH.create(p.getServerWorld());if(m==null)return;',line,count=1);assert n==1,line;p.write_text(s[:a]+line+s[b:])
 edit('PilotMod.java','if(!p.getServerWorld().spawnEntity(m))return;e.issued=true;e.id=m.getUuid();e.status="live";m.locate();l.markDirty();','m.secure();NbtCompound starter=new NbtCompound();m.writeNbt(starter);e.packed=starter;e.issued=true;e.id=null;e.token=null;e.status="orbital";e.pilotData.putBoolean("FirstOrbital2611",true);l.markDirty();')
 edit('PilotMod.java','say(p,legacy?"Legacy supplies transferred; no duplicate starter coal.":"Your A.R.A.C.H.N.I.D. has arrived.");','say(p,"Your A.R.A.C.H.N.I.D. is in orbital storage. Press G and choose Call orbital pod.");')
 # All legacy commands/buttons that create a chassis now use orbital delivery.
