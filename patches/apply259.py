@@ -3,7 +3,7 @@ import shutil,re,json
 root=Path('src/main/java/dev/arachnid')
 def edit(file,old,new):
  p=root/file;s=p.read_text();assert old in s,(file,old);p.write_text(s.replace(old,new,1))
-for name in ('BaseRules259.java','BerthLayout259.java','Bunk259.java','BaseServices259.java','BaseVisual259.java'):
+for name in ('BaseRules259.java','BerthLayout259.java','Bunk259.java','BaseServices259.java','BaseVisual259.java','BaseSmoke259.java'):
  shutil.copyfile('../patches/'+name,root/name)
 (root/'Bunk258.java').unlink()
 for p in root.rglob('*.java'):
@@ -54,7 +54,7 @@ edit('CabinClient254.java','"DRONE HANGAR","OBSERVATION","AIRLOCK").contains(roo
 edit('CabinClient254.java','&& !Bunk259.sleeping','&&!Bunk259.sleeping') if False else None
 edit('CabinClient254.java','&&!Bunk259.sleeping(m,c.player)){int mask=','&&!Bunk259.sleeping(m,c.player)&&!BaseServices259.seated(m,c.player)){int mask=')
 # Respawn and night-skipping integrate with the server lifecycle, never force-load an offline vehicle.
-edit('PilotMod.java','Cabin254.register();','Cabin254.register();net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old,p,alive)->{if(!alive)Bunk259.respawn(p);});net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(Bunk259::night);')
+edit('PilotMod.java','Cabin254.register();','Cabin254.register();net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old,p,alive)->{if(!alive)Bunk259.respawn(p);});net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(Bunk259::night);if(Boolean.getBoolean("arachnid.test259"))net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(BaseSmoke259::run);')
 # Mobile respawn also verifies the live authoritative ownership ledger.
 edit('Bunk259.java','if(p.startRiding(m)){','if(m.owner==null||!Rules250.live(MechLedger.get(p.getServer()).entry(m.owner).status,MechLedger.get(p.getServer()).entry(m.owner).id,m.getUuid()))return;\n  if(p.startRiding(m)){')
 # Local dock spawning uses existing finite drone item and owner ledger. Keep vanilla outdoor deployment intact.
