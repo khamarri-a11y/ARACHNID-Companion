@@ -9,6 +9,8 @@ import net.minecraft.nbt.NbtCompound;
 final class CockpitControls251 {
  private record Armed(UUID mech,int weapon){}
  private static final Map<ServerPlayerEntity,Armed> ARMED=new WeakHashMap<>();
+ private static final Map<ServerPlayerEntity,UUID> AIM_AUTO=new WeakHashMap<>();
+ private static final Map<ServerPlayerEntity,Integer> EJECT=new WeakHashMap<>();
  static int hit(MechEntity m,Vec3d eye,Vec3d dir){
   float yaw=(float)Math.toRadians(m.getYaw()-180);
   Vec3d s=eye.subtract(m.getPos()).rotateY(yaw).multiply(2d/3),d=dir.rotateY(yaw);
@@ -16,8 +18,10 @@ final class CockpitControls251 {
  }
  static boolean driver(MechEntity m,ServerPlayerEntity p){return p.isAlive()&&!p.isSpectator()&&p.getVehicle()==m&&m.getControllingPassenger()==p&&m.canOperate(p)&&!m.frozen()&&!OrbitalDrop.active(m)&&!p.getCommandTags().contains("ar18_frozen");}
  static int armed(MechEntity m,ServerPlayerEntity p){Armed a=ARMED.get(p);if(a==null)return -1;if(!a.mech.equals(m.getUuid())||!driver(m,p)){ARMED.remove(p);return -1;}return a.weapon;}
- static void clear(ServerPlayerEntity p){ARMED.remove(p);}
- static void snapshot(MechEntity m,ServerPlayerEntity p,NbtCompound n){n.putInt("cockpitArm251",armed(m,p));}
+ static void clear(ServerPlayerEntity p){ARMED.remove(p);AIM_AUTO.remove(p);EJECT.remove(p);}
+ static void tick(net.minecraft.server.MinecraftServer server){for(ServerPlayerEntity p:server.getPlayerManager().getPlayerList())if(!(p.getVehicle() instanceof MechEntity m)||!driver(m,p))clear(p);}
+ static void autoAim(MechEntity m,ServerPlayerEntity p){if(!driver(m,p)||!m.getUuid().equals(AIM_AUTO.get(p))||hit(m,p.getEyePos(),p.getRotationVec(1))>=0)return;AIM_AUTO.remove(p);ControlPanelServer.execute(p,"v250_autopilot","");}
+ static void snapshot(MechEntity m,ServerPlayerEntity p,NbtCompound n){n.putInt("cockpitArm251",armed(m,p));n.putBoolean("cockpitAuto251",driver(m,p)&&m.getUuid().equals(AIM_AUTO.get(p)));n.putInt("cockpitSelection251",m.s.selection);n.putBoolean("cockpitEject251",EJECT.getOrDefault(p,-100)>=p.age);}
  static void arm(MechEntity m,ServerPlayerEntity p,int weapon){
   int previous=armed(m,p);if(previous==weapon){clear(p);m.s.charge=-1;PilotMod.say(p,"Cockpit weapon safety ON.");}
   else{ARMED.put(p,new Armed(m.getUuid(),weapon));m.s.charge=-1;PilotMod.say(p,"Weapon armed. Aim outside and left-click. Press ARM again to safe.");}
@@ -32,7 +36,7 @@ final class CockpitControls251 {
   if(!driver(m,p)||index<0||index>=CockpitLayout251.COUNT)return;
   if(index<6){ControlPanelServer.execute(p,"select",String.valueOf(index));if(armed(m,p)>=0)ARMED.put(p,new Armed(m.getUuid(),index));return;}
   switch(index){
-   case 6->arm(m,p,m.s.selection);
+   case 6->{if(armed(m,p)>=0){clear(p);m.s.charge=-1;PilotMod.say(p,"Cockpit weapon safety ON.");}else arm(m,p,m.s.selection); }
    case 7->arm(m,p,6);
    case 8->arm(m,p,7);
    case 9->ControlPanelServer.execute(p,"reload","all");
@@ -52,10 +56,16 @@ final class CockpitControls251 {
    case 23->ControlPanelServer.openCockpit251(p,2,false);
    case 24->ControlPanelServer.openCockpit251(p,3,false);
    case 25->ControlPanelServer.openCockpit251(p,4,false);
-   case 26->ControlPanelServer.openCockpit251(p,0,false);
+   case 26->{if(m.auto250!=null){AIM_AUTO.remove(p);ControlPanelServer.execute(p,"v250_autopilot","");}else if(m.getUuid().equals(AIM_AUTO.get(p)))AIM_AUTO.remove(p);else{AIM_AUTO.put(p,m.getUuid());PilotMod.say(p,"Aim at a destination outside the console and right-click to engage autopilot.");}}
    case 27->ControlPanelServer.openCockpit251(p,0,false);
    case 28->ControlPanelServer.execute(p,"v250_crewstock","");
-   case 29->{clear(p);ControlPanelServer.openCockpit251(p,2,false);}
+   case 29->{if(EJECT.getOrDefault(p,-100)>=p.age){clear(p);ControlPanelServer.execute(p,"v249_escape","");}else{EJECT.put(p,p.age+60);PilotMod.say(p,"Press EJECT again within 3 seconds to confirm.");}}
+   case 30->ControlPanelServer.execute(p,"load","");
+   case 31->ControlPanelServer.execute(p,"armour","");
+   case 32->ControlPanelServer.execute(p,"spare","");
+   case 33->ControlPanelServer.execute(p,"coolant","");
+   case 34->ControlPanelServer.execute(p,"restart","");
+   case 35->ControlPanelServer.execute(p,"maintenance","");
    default->{}
   }
   m.sync();
