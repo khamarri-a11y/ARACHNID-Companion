@@ -5,7 +5,7 @@ final class CockpitLayout251 {
  static final int COLS=6,ROWS=6,COUNT=COLS*ROWS;
  static final double LEFT=-.57,FRONT=-2.04,WIDTH=1.14,DEPTH=.72,Y=1.74;
  static final double DX=WIDTH/COLS,DZ=DEPTH/ROWS;
- static final String[] LABEL={"HEAVY","HE","FIRE","CHARGE","ARTY","PREC",
+ static final String[] LABEL={"HEAVY","HE","INCEND","CHARGE","ARTY","PREC",
  "ARM","MG","MSL","RELOAD","VENT","REPAIR",
  "POWER","ECO","COUNTER","SIEGE","CROUCH","LOCK",
  "RADAR","HUD","SUPPLY","CARGO","CRAFT","ORDERS",
