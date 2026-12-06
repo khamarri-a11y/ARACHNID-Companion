@@ -47,11 +47,13 @@ final class Workshop250 {
  static Map<Item,Integer> recipe(int kind){return kind==0?Map.of(Items.IRON_INGOT,1,Items.GUNPOWDER,1):kind==1?Map.of(Items.COPPER_INGOT,2,Items.GUNPOWDER,1):Map.of(Items.IRON_INGOT,3,Items.REDSTONE,1,Items.COPPER_INGOT,1);}
  static ItemStack product(int j){return j==0?new ItemStack(PilotMod.SHELL,2):j==1?new ItemStack(PilotMod.ROUND):new ItemStack(PilotMod.SPARE);}
  static void enqueue(MechEntity m,ServerPlayerEntity p,int kind){if(m.jobs250.size()>=JOB_LIMIT||!take(m.parts250,recipe(kind))){PilotMod.say(p,"Queue full or missing materials in spare-parts storage.");return;}m.jobs250.add(kind);PilotMod.say(p,"Manufacturing job queued ("+m.jobs250.size()+"/16).");}
+ static int space(SimpleInventory inv,ItemStack stack){int n=0;for(int i=0;i<inv.size();i++){ItemStack s=inv.getStack(i);if(s.isEmpty())n+=stack.getMaxCount();else if(ItemStack.canCombine(s,stack))n+=Math.max(0,s.getMaxCount()-s.getCount());}return n;}
  static void tick(MechEntity m,ServerWorld w){
+  if(m.jobs250.isEmpty()&&(m.age%20!=0||!Expansion.data(m).getBoolean("auto250")))return;
   if(!WalkerSystems.docked(m,w))return;
   if(!m.jobs250.isEmpty()){
    if(m.jobTime250<100){m.jobTime250++;if(m.jobTime250%20==0){w.spawnParticles(ParticleTypes.ELECTRIC_SPARK,m.getX(),m.getY()+2,m.getZ(),6,.4,.5,.4,.04);m.playSound(SoundEvents.BLOCK_PISTON_EXTEND,.4f,.8f);}}
-   if(m.jobTime250>=100&&m.s.energy>=10){ItemStack out=product(m.jobs250.peek());if(m.parts250.canInsert(out)&&m.s.pay(10)){ItemStack left=m.parts250.addStack(out);if(!left.isEmpty())throw new IllegalStateException("workshop inventory insertion invariant");m.jobs250.remove();m.jobTime250=0;m.jobAnim250=30;}}
+   if(m.jobTime250>=100&&m.s.energy>=10){ItemStack out=product(m.jobs250.peek());if(space(m.parts250,out)>=out.getCount()&&m.s.pay(10)){m.parts250.addStack(out);m.jobs250.remove();m.jobTime250=0;m.jobAnim250=30;}}
   }
   if(m.age%20==0&&Expansion.data(m).getBoolean("auto250")){
    if(m.s.kits>0&&m.s.repairDelay==0&&(m.s.parts[m.s.weakest()]<100||m.getHealth()<m.getMaxHealth())&&m.s.pay(20)){m.s.kits--;m.s.repair(20);m.heal(6);m.s.repairDelay=300;m.repairCount++;m.jobAnim250=40;}
@@ -72,7 +74,7 @@ final class Workshop250 {
   if(!dock(m,p)){PilotMod.say(p,"Dock at a complete garage and stand nearby.");return true;}
   switch(a){
    case "v250_parts"->inventory(m,p,true);
-   case "v250_queue"->enqueue(m,p,k.equals("shell")?0:k.equals("round")?1:2);
+   case "v250_queue"->{if(Set.of("shell","round","spare").contains(k))enqueue(m,p,k.equals("shell")?0:k.equals("round")?1:2);}
    case "v250_inspect"->{StringBuilder msg=new StringBuilder("Inspection: reactor "+m.s.parts[0]+"% turret "+m.s.parts[1]+"% cockpit "+m.s.parts[2]+"% | legs");for(int i=0;i<6;i++)msg.append(" ").append(i+1).append(":").append(m.s.parts[3+i]);PilotMod.say(p,msg.toString());m.jobAnim250=30;}
    case "v250_auto"->{NbtCompound d=Expansion.data(m);d.putBoolean("auto250",!d.getBoolean("auto250"));PilotAbilities.dirty(p);}
    case "v250_replaceleg"->{int i;try{i=Integer.parseInt(k);}catch(NumberFormatException e){return true;}if(i<0||i>=6||m.s.parts[i+3]>=100||m.s.energy<30)return true;if(!take(m.parts250,Map.of(PilotMod.SPARE,1,Items.IRON_INGOT,4)))return true;m.s.pay(30);m.s.parts[i+3]=100;m.fractured[i]=0;m.jobAnim250=60;m.scars250&=~(1<<(i+3));}
