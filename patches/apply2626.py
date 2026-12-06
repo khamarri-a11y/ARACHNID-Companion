@@ -45,7 +45,7 @@ edit('SystemsClient257.java','if(i==0){previousMount=null;filteredOffset=null;re
 # Keep local interior visible in room cameras. Cancel weapon and movement
 # input while monitoring; the player stays in their real seat/walk position.
 edit('Cabin254.java','void move(ServerPlayerEntity p,int mask){','void move(ServerPlayerEntity p,int mask){if(m.systems257.camera.getOrDefault(p.getUuid(),0)>=5)return;')
-edit('CockpitControls251.java','if(!driver(m,p)||hit(m,p.getEyePos(),p.getRotationVec(1))>=0','if(m.systems257.camera.getOrDefault(p.getUuid(),0)>=5||!driver(m,p)||hit(m,p.getEyePos(),p.getRotationVec(1))>=0')
+edit('CockpitControls251.java','static void fire(MechEntity m,ServerPlayerEntity p){','static void fire(MechEntity m,ServerPlayerEntity p){if(m.systems257.camera.getOrDefault(p.getUuid(),0)>=5)return;')
 # In-world cockpit view already exists; route room camera selection through
 # authenticated server actions, with a real graphical map on the client.
 p=root/'ControlPanelScreen.java';s=p.read_text()
