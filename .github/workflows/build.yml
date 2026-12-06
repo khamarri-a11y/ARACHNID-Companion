@@ -448,6 +448,9 @@ jobs:
       - name: Apply V2.6.27 cabin audit and interactions
         working-directory: project
         run: python3 ../patches/apply2627.py
+      - name: Apply V2.6.28 live interior screens and damage details
+        working-directory: project
+        run: python3 ../patches/apply2628.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -488,7 +491,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.27-Sectional-Physics-Fabric-1.20.1
+          name: SET-V2.6.28-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -508,14 +511,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.27-Client-Test
+          name: SET-V2.6.28-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.27-Server-Smoke-Report
+          name: SET-V2.6.28-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
