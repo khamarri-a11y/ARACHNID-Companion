@@ -436,6 +436,9 @@ jobs:
       - name: Apply V2.6.23 automatic fire, reference stance and clear glass
         working-directory: project
         run: python3 ../patches/apply2623.py
+      - name: Apply V2.6.24 interior services
+        working-directory: project
+        run: python3 ../patches/apply2624.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -476,7 +479,7 @@ jobs:
       - name: Upload remapped JAR
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.23-Sectional-Physics-Fabric-1.20.1
+          name: SET-V2.6.24-Sectional-Physics-Fabric-1.20.1
           path: |
             project/build/libs/*.jar
             !project/build/libs/*-sources.jar
@@ -496,14 +499,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.23-Client-Test
+          name: SET-V2.6.24-Client-Test
           path: project/client269.log
           if-no-files-found: warn
       - name: Upload dedicated server smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SET-V2.6.23-Server-Smoke-Report
+          name: SET-V2.6.24-Server-Smoke-Report
           path: |
             project/smoke250/smoke.log
             project/smoke250/result.json
