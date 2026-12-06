@@ -35,7 +35,7 @@ final class Workshop250 {
    public boolean canPlayerUse(PlayerEntity pl){return m.isAlive()&&pl instanceof ServerPlayerEntity sp&&(parts?dock(m,sp):m.authorized(sp)&&sp.getVehicle()==m);}
    public void clear(){stock.clear();}
   };
-  p.openHandledScreen(new SimpleNamedScreenHandlerFactory((id,inv,pl)->parts?GenericContainerScreenHandler.createGeneric9x3(id,inv,view):GenericContainerScreenHandler.createGeneric9x1(id,inv,view),Text.literal(parts?"Workshop spare parts":"Crew equipment")));
+  p.openHandledScreen(new SimpleNamedScreenHandlerFactory((id,inv,pl)->parts?GenericContainerScreenHandler.createGeneric9x3(id,inv,view):new GenericContainerScreenHandler(ScreenHandlerType.GENERIC_9X1,id,inv,view,1),Text.literal(parts?"Workshop spare parts":"Crew equipment")));
  }
  static void writeInv(NbtCompound n,String key,SimpleInventory inv){NbtList list=new NbtList();for(int i=0;i<inv.size();i++)if(!inv.getStack(i).isEmpty()){NbtCompound v=inv.getStack(i).writeNbt(new NbtCompound());v.putInt("Slot",i);list.add(v);}n.put(key,list);}
  static void readInv(NbtCompound n,String key,SimpleInventory inv){inv.clear();NbtList list=n.getList(key,10);for(int i=0;i<list.size();i++){NbtCompound v=list.getCompound(i);int slot=v.getInt("Slot");if(slot>=0&&slot<inv.size())inv.setStack(slot,ItemStack.fromNbt(v));}}
