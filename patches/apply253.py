@@ -31,6 +31,7 @@ s=s[:a]+'''  for(int side:new int[]{-1,1}){
   box(m,b,0xf000f0,status,-.22f,2.595f,-2.17f,.22f,2.615f,-2.13f);
   '''+s[b:]
 s=s.replace('CockpitVisual251.render(p,m,consumers,tex,light);','JetCockpit253.render(p,m,consumers,tex,light);')
+s=s.replace('-.46f,1.39f,-2.01f,.46f,1.45f,-1.04f','-.86f,1.39f,-2.25f,.86f,1.45f,-.80f')
 # Forward glass and lower seat framing leave the rear shoulder panels visible.
 s=s.replace('-.41f,1.78f,-2.035f','-.78f,1.90f,-2.205f').replace('.41f,1.78f,-2.035f','.78f,1.90f,-2.205f').replace('.41f,2.29f,-2.035f','.78f,2.60f,-2.205f').replace('-.41f,2.29f,-2.035f','-.78f,2.60f,-2.205f')
 s=s.replace('-2.029','-2.199').replace('new Vec3d(x,1.81,-2.199)','new Vec3d(x,1.94,-2.199)')
