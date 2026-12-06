@@ -18,7 +18,7 @@ public final class Test253 {
     }
     for(int a=-2;a<=2;a++)for(int b=-2;b<=2;b++){
      var target=panel.world(panel.x(j)+a*.009,h,panel.z(j)+b*.009);
-     var eye=target.add(panel.n.mul(.28)),d=panel.n.mul(-1);
+     var eye=target.add(panel.n.mul(.28));var d=panel.n.mul(-1);
      if(JetLayout253.hit(eye.x(),eye.y(),eye.z(),d.x(),d.y(),d.z())!=id)throw new AssertionError("face hit "+id);
      count++;
      var local=panel.local(target);
