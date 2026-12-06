@@ -24,6 +24,7 @@ edit('Cabin254.java','else if(room.equals("MEDICAL ROOM"))m.workshop255.med(p);'
   else if(room.equals("DRONE HANGAR"))Systems257.execute(p,"v257_hangar","");
   else if(room.equals("OBSERVATION"))Systems257.execute(p,"v257_nav","");
   else if(room.equals("AIRLOCK"))Systems257.execute(p,"v257_airlock","");''')
+edit('Cabin254.java','if(!Rooms255.through(q[0],q[1],doors))return;','if(!Rooms255.through(q[0],q[1],doors)||!m.systems257.canMove(p,a,q))return;')
 # Keep pilot movement and turret seat assignments; side room floor adds two shallow stair treads.
 edit('MechEntity.java','final LifeSupport256 life256=new LifeSupport256(this);','final LifeSupport256 life256=new LifeSupport256(this);final Systems257 systems257=new Systems257(this);')
 edit('MechEntity.java','CabinLayout254.FLOOR*1.5','SideRooms257.floor(walk[0],walk[1])*1.5')
@@ -37,7 +38,7 @@ edit('MechEntity.java','void fire(ServerPlayerEntity p,int w){if(Cabin254.walkin
 edit('PassengerTurrets.java','if(!allowed(m,p)||!(m.getWorld() instanceof ServerWorld w))return;','if(!allowed(m,p)||!m.systems257.power(SystemsRules257.WEAPON)||!(m.getWorld() instanceof ServerWorld w))return;')
 # Ascent overrides ballast only, not collision. Freeze/orbital and empty-vehicle protections remain.
 edit('MechEntity.java','Vec3d v=getVelocity();setVelocity(v.x,Math.max(-.30,Math.min(-.06,v.y-.06)),v.z);','''Vec3d v=getVelocity();boolean rise=getWorld().isClient?oxygenView256().getBoolean("Ballast257"):systems257.ballast;
-   if(rise&&!frozen()&&!OrbitalDrop.active(this)&&hasPassengers())setVelocity(v.x,Math.min(.30,Math.max(.12,v.y+.065)),v.z);
+   if(rise&&!frozen()&&!OrbitalDrop.active(this)&&hasPassengers()){boolean wet=getWorld().isClient?oxygenView256().getBoolean("Wet"):life256.wet;setVelocity(v.x,wet?Math.min(.30,Math.max(.12,v.y+.065)):0,v.z);}
    else setVelocity(v.x,Math.max(-.30,Math.min(-.06,v.y-.06)),v.z);''')
 # Emergency crawling and movement power breaker apply to normal controlled movement.
 edit('WalkerMotion250.java','if(blocked||lock){inputX=inputZ=0;return Vec3d.ZERO;}double f=terrain(mech);','''int broken=mech.getWorld().isClient?mech.motionView250().getInt("Broken"):0;if(!mech.getWorld().isClient)for(int i=0;i<6;i++)if(mech.s.parts[i+3]<=0)broken|=1<<i;
@@ -109,6 +110,8 @@ p.write_text(s)
 p=root/'RoomsVisual255.java';s=p.read_text();a=s.index('   box(m,b,light,0x3e5044,x-.09');b=s.index('  // Thirteen separate workstation',a);s=s[:a]+'''   SideVisual257.door(p,m,b,light,i,a,f);
   }
 '''+s[b:];p.write_text(s)
+# Existing tests must account for the new accessible side compartments.
+p=Path('Test254.java');p.write_text(p.read_text().replace('CabinLayout254.free(2,0)','CabinLayout254.free(3,0)'))
 # Report oxygen reserve after all subsystem payments and bound persistent storage.
 for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
  p.write_text(p.read_text().replace('2.5.6-preview','2.5.7-preview'))
