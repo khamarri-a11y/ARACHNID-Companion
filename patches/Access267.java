@@ -18,12 +18,6 @@ final class Access267 {
  boolean clearRamp(){for(double x=2.85;x<=AccessRules267.TIP+.01;x+=.25){Vec3d dest=world(x,AccessRules267.floor(x),AccessRules267.Z);if(!Repair263.safeBox(m,new Box(dest.x-.30,dest.y+.03,dest.z-.30,dest.x+.30,dest.y+1.84,dest.z+.30)))return false;}return true;}
  void tick(ServerWorld w){
   if(open&&!available()){open=false;for(Entity e:m.getPassengerList())if(e instanceof ServerPlayerEntity p){double[] a=Cabin254.pos(m,p);if(a!=null&&AccessRules267.exterior(a[0],a[1])){m.cabin254.walkers.put(p.getUuid(),new double[]{2.25,1.74});PilotMod.say(p,"Emergency exterior recall: access sealed.");}}m.cabin254.sync();}
-  if(deployed()&&m.age%5==0){
-   Vec3d foot=world(AccessRules267.TIP,AccessRules267.floor(AccessRules267.TIP),AccessRules267.Z);
-   for(ServerPlayerEntity p:w.getPlayers())if(p.isAlive()&&!p.isSpectator()&&p.getVehicle()==null&&p.isSneaking()&&m.authorized(p)&&p.getPos().squaredDistanceTo(foot)<.65*.65&&safe(p,AccessRules267.TIP,AccessRules267.Z)&&p.startRiding(m)){
-    m.cabin254.walkers.put(p.getUuid(),new double[]{AccessRules267.TIP,AccessRules267.Z});m.cabin254.sync();PilotMod.say(p,"Ramp boarded. WASD to walk up; right-click at the foot to leave.");break;
-   }
-  }
   if(repairTicks>0){ServerPlayerEntity p=w.getServer().getPlayerManager().getPlayer(repairer);
    if(p==null||!Cabin254.valid(m,p)||!m.engineer(p)||!m.balance262.stationary()||m.combatTicks>0||!repairNear(p,repairPart)){repairTicks=0;repairPart=-1;repairer=null;return;}
    if(--repairTicks==0){if(m.s.parts[repairPart]<100&&PilotMod.count(p,PilotMod.SPARE)>0&&m.s.pay(35)){PilotMod.take(p,PilotMod.SPARE,1);m.s.parts[repairPart]=100;m.sync();PilotMod.say(p,"Replacement component installed.");}repairPart=-1;repairer=null;}
@@ -40,7 +34,7 @@ final class Access267 {
   double[] a=Cabin254.pos(m,p);if(a==null)return false;
   if(part<3)return "ENGINE ROOM".equals(CabinLayout254.room(a[0],a[1]));
   // Starboard exterior maintenance access for the three right-side legs.
-  return deployed()&&AccessRules267.exterior(a[0],a[1])&&a[0]<=AccessRules267.PLATFORM&&part%2==0&&Math.abs(a[1]-((part-3)/2)*1.7)<.65;
+  return deployed()&&AccessRules267.exterior(a[0],a[1])&&a[0]<=AccessRules267.PLATFORM&&part%2==0&&Math.abs(a[1]-((part-4)/2)*1.7)<.65;
  }
  void startRepair(ServerPlayerEntity p,int part){
   if(part<0||part>=9||repairTicks>0||!Cabin254.valid(m,p)||!m.engineer(p)||!m.balance262.stationary()||m.combatTicks>0||!repairNear(p,part)||m.s.parts[part]>=100||m.s.energy<35||PilotMod.count(p,PilotMod.SPARE)<1)return;
@@ -57,6 +51,7 @@ final class Access267 {
  static boolean execute(ServerPlayerEntity p,String a,String k){
   if(!a.startsWith("v267_"))return false;MechEntity m=ControlPanelServer.resolve(p);if(m==null||!m.authorized(p))return true;
   Access267 s=m.access267;
+  if(a.equals("v267_board")&&s.deployed()&&p.getVehicle()==null&&p.getWorld()==m.getWorld()){Vec3d foot=s.world(AccessRules267.TIP,AccessRules267.floor(AccessRules267.TIP),AccessRules267.Z);if(p.getPos().squaredDistanceTo(foot)<1.2*1.2&&s.safe(p,AccessRules267.TIP,AccessRules267.Z)&&p.startRiding(m)){m.cabin254.walkers.put(p.getUuid(),new double[]{AccessRules267.TIP,AccessRules267.Z});m.cabin254.sync();PilotMod.say(p,"Ramp boarded: WASD to walk up.");}return true;}
   if(a.equals("v267_ramp")&&m.isOwner(p)&&p.getWorld()==m.getWorld()&&p.squaredDistanceTo(m)<=144){
    if(s.open){if(!s.occupied())s.open=false;else PilotMod.say(p,"Ramp occupied — clear exterior before closing.");}
    else if(s.available()&&s.clearRamp()){s.open=true;m.getNavigation().stop();m.setVelocity(Vec3d.ZERO);}
