@@ -251,9 +251,109 @@ png(Path('src/main/resources/assets/arachnid_pilot/textures/entity/set_wear.png'
 edit('PhysicsSmoke268.java','HullProxy268.update(m,w);visitor.discard();','''HullProxy268.update(m,w);visitor.discard();
   check(HullProxy268.COUNT==HullProxy268.HULL_COUNT+36,"six articulated leg samples");
   Box sample=HullProxy268.shape(m,HullProxy268.HULL_COUNT);
-  check(sample.getLengthX()<.6&&sample.getLengthY()<.6,"bounded limb sample");
+  check(sample.maxX-sample.minX<.6&&sample.maxY-sample.minY<.6,"bounded limb sample");
   m.s.parts[3]=0;check(!HullProxy268.enabled(m,HullProxy268.HULL_COUNT),"broken leg removes collision");m.s.parts[3]=100;
   var carrier=PilotMod.SERVICE_POD.create(w);check(carrier!=null,"reusable carrier constructor");carrier.kind(ServicePod.RETURN);check(!carrier.isCollidable()&&!carrier.canHit(),"departing carrier no physical obstruction");carrier.discard();''')
+
+# Real wearable armour models and articulated visor, using the Fabric client hook.
+(root/'PilotArmor2619.java').write_text('''package dev.arachnid;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
+import net.minecraft.client.model.*;
+import net.minecraft.client.render.*;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
+final class PilotArmor2619 implements ArmorRenderer{
+ BipedEntityModel<LivingEntity> model;
+ static void register(){ArmorRenderer.register(new PilotArmor2619(),PilotGear2613.HELMET,PilotGear2613.CHEST,PilotGear2613.LEGS,PilotGear2613.BOOTS);}
+ static void part(ModelPartData r,String p,String n,int u,int v,float x,float y,float z,float w,float h,float d){
+  r.getChild(p).addChild(n,ModelPartBuilder.create().uv(u,v).cuboid(x,y,z,w,h,d),ModelTransform.NONE);
+ }
+ static BipedEntityModel<LivingEntity> make(){
+  ModelData data=BipedEntityModel.getModelData(new Dilation(.4f),0);ModelPartData r=data.getRoot();
+  part(r,"head","rim",32,0,-4.5f,-8.8f,-4.4f,9,1.2f,8.8f);
+  part(r,"head","goggles",32,12,-4.2f,-5.7f,-5.1f,8.4f,2.8f,1.2f);
+  part(r,"head","lens_l",32,22,-3.7f,-5.3f,-5.5f,3.1f,2,.6f);
+  part(r,"head","lens_r",32,22,.6f,-5.3f,-5.5f,3.1f,2,.6f);
+  part(r,"body","pack",32,0,-3,1.2f,2.1f,6,7,2);
+  part(r,"body","plate",32,12,-3.6f,1,-3,7.2f,5,1);
+  part(r,"right_arm","shoulder",32,0,-4.2f,-2.5f,-2.6f,5.5f,2.8f,5.2f);
+  part(r,"left_arm","shoulder",32,0,-1.3f,-2.5f,-2.6f,5.5f,2.8f,5.2f);
+  for(String p:new String[]{"right_leg","left_leg"}){
+   part(r,p,"knee",32,12,-2.15f,5,-2.8f,4.3f,3,1);
+   part(r,p,"toe",32,0,-2.3f,9.2f,-3,4.6f,2.7f,5.3f);
+  }return new BipedEntityModel<>(TexturedModelData.of(data,64,32).createModel());
+ }
+ @Override public void render(MatrixStack m,VertexConsumerProvider c,ItemStack stack,LivingEntity e,EquipmentSlot slot,int light,BipedEntityModel<LivingEntity> context){
+  if(model==null)model=make();context.copyBipedStateTo(model);model.setVisible(false);
+  model.head.visible=slot==EquipmentSlot.HEAD;model.hat.visible=false;
+  model.body.visible=slot==EquipmentSlot.CHEST||slot==EquipmentSlot.LEGS;
+  model.leftArm.visible=model.rightArm.visible=slot==EquipmentSlot.CHEST;
+  model.leftLeg.visible=model.rightLeg.visible=slot==EquipmentSlot.LEGS||slot==EquipmentSlot.FEET;
+  model.body.getChild("pack").visible=model.body.getChild("plate").visible=slot==EquipmentSlot.CHEST;
+  for(ModelPart p:new ModelPart[]{model.leftLeg,model.rightLeg}){p.getChild("knee").visible=slot==EquipmentSlot.LEGS;p.getChild("toe").visible=slot==EquipmentSlot.FEET;}
+  for(String n:new String[]{"goggles","lens_l","lens_r"})model.head.getChild(n).pivotY=e.hasStatusEffect(StatusEffects.NIGHT_VISION)?0:-2.2f;
+  ArmorRenderer.renderPart(m,c,light,stack,model,new Identifier("arachnid_pilot","textures/models/armor/set_worn_"+(slot==EquipmentSlot.LEGS?2:1)+".png"));
+ }
+}''')
+edit('PilotClient.java','PilotVisual2619.register();','PilotVisual2619.register();PilotArmor2619.register();')
+armor=Path('src/main/resources/assets/arachnid_pilot/textures/models/armor');armor.mkdir(parents=True,exist_ok=True)
+for layer in (1,2):
+ pixels=[[(0,0,0,0) for _ in range(64)] for _ in range(32)]
+ def fill(x,y,X,Y,c):
+  for yy in range(y,Y):
+   for xx in range(x,X):pixels[yy][xx]=c
+ green=(76,100,80,255);graph=(48,57,61,255);steel=(120,139,137,255);cyan=(63,199,222,255)
+ fill(0,0,32,16,green);fill(0,16,16,32,graph);fill(16,16,40,32,green);fill(40,16,56,32,green)
+ fill(8,8,16,16,graph);fill(20,20,28,32,graph);fill(21,21,23,28,steel);fill(25,21,27,28,steel)
+ fill(20,29,28,31,(170,131,63,255));fill(0,28,16,32,graph);fill(4,22,8,25,steel)
+ fill(32,0,64,12,steel);fill(32,12,64,22,graph);fill(32,22,46,27,cyan)
+ png(armor/('set_worn_'+str(layer)+'.png'),pixels)
+# A visible grading phase before the actual protected terrain transaction.
+edit('MechEntity.java','java.util.UUID lift2619;','java.util.UUID lift2619;int orbitGradeTicks2619;')
+p=root/'OrbitalDrop.java';s=p.read_text().replace('m.orbitPrepared2614=false;','m.orbitPrepared2614=false;m.orbitGradeTicks2619=0;')
+a=s.index('if((gap<=8&&!LandingPad2614.prepare(m,w))')
+s=s[:a]+'''if(gap<=8&&!m.orbitPrepared2614&&m.orbitGradeTicks2619++<20){m.sync();return true;}
+   '''+s[a:];p.write_text(s)
+p=root/'ServicePodRenderer.java';s=p.read_text();a=s.index('m.push();')
+s=s[:a]+'''if(p.kind()==ServicePod.CARRIER&&p.opening()==0){
+   int y=p.getWorld().getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,p.getBlockX(),p.getBlockZ());
+   if(p.getY()-y<12){var b=consumers.getBuffer(net.minecraft.client.render.RenderLayer.getEntitySolid(WHITE));double swing=Math.sin((p.age+delta)*.18)*1.5;
+    for(int side:new int[]{-1,1}){double x=side*6.4;var a1=new net.minecraft.util.math.Vec3d(x,1,0);var end=new net.minecraft.util.math.Vec3d(x,-Math.max(0,p.getY()-y)+.3,swing);MechDetail.rod(m,b,light,0x8c9389,a1,end,.20);SETVisual2616.box(m,b,light,0xd8a14d,end.x-.5,end.y-.15,end.z-1.1,end.x+.5,end.y+.20,end.z+1.1);}
+   }
+  }
+  '''+s[a:];p.write_text(s)
+# Recoil/reload pose uses the existing 20-tick server-confirmed cooldown.
+p=root/'PilotVisual2619.java';s=p.read_text().replace('final class PilotVisual2619','public final class PilotVisual2619').replace('static boolean mounted;','public static boolean sidearm(net.minecraft.item.ItemStack stack){return stack.isOf(PilotAbilities.SIDEARM);}static boolean mounted;');p.write_text(s)
+(root/'mixin/Sidearm2619.java').write_text('''package dev.arachnid.mixin;
+import dev.arachnid.PilotVisual2619;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.RotationAxis;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+@Mixin(HeldItemRenderer.class)
+public abstract class Sidearm2619 {
+ @Inject(method="renderFirstPersonItem",at=@At("HEAD"))
+ private void set$recoil(AbstractClientPlayerEntity p,float tick,float pitch,Hand hand,float swing,ItemStack stack,float equip,MatrixStack m,VertexConsumerProvider v,int light,CallbackInfo ci){
+  if(!PilotVisual2619.sidearm(stack))return;
+  m.push();float cd=p.getItemCooldownManager().getCooldownProgress(stack.getItem(),tick);
+  if(cd>.80f){float k=(cd-.80f)*5;m.translate(0,0,.16*k);m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14*k));}
+  else if(cd>0){float k=(float)Math.sin(Math.PI*cd/.8);m.translate(0,-.12*k,.04*k);m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(18*k));}
+ }
+ @Inject(method="renderFirstPersonItem",at=@At("RETURN"))
+ private void set$end(AbstractClientPlayerEntity p,float tick,float pitch,Hand hand,float swing,ItemStack stack,float equip,MatrixStack m,VertexConsumerProvider v,int light,CallbackInfo ci){if(PilotVisual2619.sidearm(stack))m.pop();}
+}''')
+p=Path('src/main/resources/arachnid249.mixins.json');j=json.loads(p.read_text());j['client'].append('Sidearm2619');p.write_text(json.dumps(j,indent=2))
 for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
  p.write_text(p.read_text().replace('2.6.18-preview','2.6.19-preview'))
 print('V2.6.19: ramp/lift, safe exit, sampled limbs, surface wear, locker display, visor HUD, orbital return and shot effects integrated.')
