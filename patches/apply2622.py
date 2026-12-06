@@ -47,8 +47,8 @@ final class ReferenceLeg2622 {
  }
  // Eight-sided bevelled sections with different widths at each end.
  static void plate(MatrixStack m,VertexConsumer b,int l,int c,double y,double Y,double w,double W,double h,double H){
-  for(int i=0;i<8;i++){int j=(i+1)%8;face(m,b,l,c,corner(w,h,y,i),corner(w,h,y,j),corner(W,H,Y,j),corner(W,H,Y,i));}
-  for(int i=1;i<7;i++){face(m,b,l,c,corner(w,h,y,0),corner(w,h,y,i+1),corner(w,h,y,i),corner(w,h,y,i));face(m,b,l,c,corner(W,H,Y,0),corner(W,H,Y,i),corner(W,H,Y,i+1),corner(W,H,Y,i+1));}
+  for(int i=0;i<8;i++){int j=(i+1)%8;face(m,b,l,c,corner(w,h,y,j),corner(w,h,y,i),corner(W,H,Y,i),corner(W,H,Y,j));}
+  for(int i=1;i<7;i++){face(m,b,l,c,corner(w,h,y,0),corner(w,h,y,i),corner(w,h,y,i+1),corner(w,h,y,i+1));face(m,b,l,c,corner(W,H,Y,0),corner(W,H,Y,i+1),corner(W,H,Y,i),corner(W,H,Y,i));}
  }
  static void axis(MatrixStack m,VertexConsumer b,int l,int c,Vec3d a,Vec3d z,double r){
   Vec3d v=z.subtract(a);double len=v.length();if(len<.0001)return;Vec3d n=v.normalize();
