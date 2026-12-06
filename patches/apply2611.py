@@ -21,9 +21,8 @@ s=s[:a]+''' static void deploy(ServerPlayerEntity p,boolean replacement){
   if(!hand.isOf(CAPSULE)||hand.getNbt()==null||!hand.getNbt().containsUuid("MechToken")||!hand.getNbt().getUuid("MechToken").equals(e.token)||e.packed==null){say(p,"Hold the linked deployment capsule to request orbital delivery.");return;}
   OrbitalDrop.restorePacked(p,e,hand);
  }'''+s[b:]
-# No direct spawn helper remains.
-a=s.index(' static MechEntity spawnNear(');b=s.index('\n',a);s=s[:a]+s[b:]
-assert 'spawnNear(' not in s
+# Keep the placement probe exclusively for the existing purchased recall module.
+assert 'spawnNear(' in s
 s=s.replace('if(a.equals("deploy")||a.equals("replace")){','if(a.equals("orbital")||a.equals("call")){OrbitalDrop.request(p);return;}if(a.equals("deploy")||a.equals("replace")){',1)
 p.write_text(s)
 # Reuse the same checked descent and pod renderer for starter, stored, and
@@ -57,4 +56,48 @@ p.write_text(s)
 for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
  p.write_text(p.read_text().replace('2.6.10-preview','2.6.11-preview'))
 assert 'spawnEntity(m)' not in (root/'PilotMod.java').read_text().split(' static void bind(')[1].split('\n')[0]
-print('V2.6.11: starter stored in orbit, orbital-only chassis delivery and safe legacy capsule migration.')
+# Grant equipment independently of creating or landing the chassis. Existing
+# pilots receive a one-time missing-kit repair, not another chassis or repeat coal.
+p=root/'PilotMod.java';s=p.read_text()
+a=s.index(' static void bind(');b=s.index('\n',a);line=s[a:b]
+old='if(e.issued){grantPilotEquipment245(p,e);return;}if(!e.status.equals("new"))return;'
+assert old in line
+line=line.replace(old,'ensureKit2612(p,e,l);if(e.issued||!e.status.equals("new"))return;')
+old='give(p,new ItemStack(KEY));give(p,new ItemStack(TOOL));grantPilotEquipment245(p,e);for(Item i:new Item[]{Items.LEATHER_HELMET,Items.LEATHER_CHESTPLATE,Items.LEATHER_LEGGINGS,Items.LEATHER_BOOTS})give(p,new ItemStack(i));if(!legacy)give(p,new ItemStack(Items.COAL,32));'
+assert old in line
+line=line.replace(old,'')
+s=s[:a]+line+'''
+ static void ensureKit2612(ServerPlayerEntity p,MechLedger.Entry e,MechLedger ledger){
+  if(!p.isAlive()||p.isSpectator()||e.pilotData.getBoolean("StarterKit2612"))return;
+  boolean fresh=!e.issued&&"new".equals(e.status);
+  boolean missing=count(p,KEY)==0&&count(p,TOOL)==0;
+  e.pilotData.putBoolean("StarterKit2612",true);ledger.markDirty();
+  // Grant only missing items; no repeat from the Origins heartbeat.
+  if(count(p,KEY)==0)give(p,new ItemStack(KEY));
+  if(count(p,TOOL)==0)give(p,new ItemStack(TOOL));
+  if(fresh||missing){
+   for(Item item:new Item[]{Items.LEATHER_HELMET,Items.LEATHER_CHESTPLATE,Items.LEATHER_LEGGINGS,Items.LEATHER_BOOTS,PilotAbilities.GOGGLES,PilotAbilities.SIDEARM,Expansion.BATTERY})if(count(p,item)==0)give(p,new ItemStack(item));
+   if(fresh&&score(p,"ar_starter14")==0&&count(p,Items.COAL)<32)give(p,new ItemStack(Items.COAL,32-count(p,Items.COAL)));
+   e.pilotData.putInt("battery24",Math.max(e.pilotData.getInt("battery24"),200));
+   e.pilotData.putBoolean("starterEquipment245",true);
+  }else grantPilotEquipment245(p,e);
+  ledger.markDirty();
+  say(p,"Pilot equipment ready. Press G for the terminal; request your orbital pod when outside.");
+ }
+'''+s[b:]
+# An explicitly requested replacement access key already existed; allow a missing
+# toolkit to be replaced through the same action, but never generate extra ammo.
+s=s.replace('if(count(p,KEY)==0){give(p,new ItemStack(KEY));say(p,"Replacement access key issued. Hold it and right-click.");}','if(count(p,KEY)==0){give(p,new ItemStack(KEY));say(p,"Replacement access key issued. Press G or right-click.");}')
+p.write_text(s)
+# Fix a stale pointer retained by the original packed-state transaction.
+edit('PilotMod.java','e.status="packed";e.pilotData.remove("remoteOrder");','e.status="packed";e.id=null;e.pilotData.remove("remoteOrder");')
+# Existing pilots who already have the server tag are repaired on join without
+# requiring an Origins command callback or a clear landing zone.
+p=root/'PilotMod.java';s=p.read_text()
+needle='ServerPlayConnectionEvents.DISCONNECT.register'
+assert needle in s
+s=s.replace(needle,'ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->{if(pilot(handler.player))bind(handler.player);});'+needle,1)
+p.write_text(s)
+for p in (Path('build.gradle'),Path('src/main/resources/fabric.mod.json')):
+ p.write_text(p.read_text().replace('2.6.11-preview','2.6.12-preview'))
+print('V2.6.12: independent one-time pilot kit, repair for existing empty inventories, safe orbital deployment and recall compilation fix.')
