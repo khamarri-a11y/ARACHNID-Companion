@@ -31,8 +31,8 @@ final class BaseVisual259 {
   box(m,b,l,0x9faea7,-3.12,1.45,4.29,-2.78,1.53,4.60);
   box(m,b,l,0x829b9a,-3.09,1.53,4.31,-3.05,2.88,4.60);
   box(m,b,l,0xc0c9bf,-3.03,2.66,4.40,-2.82,2.72,4.49);
-  box(m,b,l,0x496862,-1.63,1.45,3.85,-1.28,2.51,4.38);
-  box(m,b,0xf000f0,0x76c9dd,-1.275,1.54,3.94,-1.26,1.54+Math.max(.02,state.getInt("Water259")*.05),4.29);
+  box(m,b,l,0x496862,-1.89,1.45,4.29,-1.65,2.51,4.60);
+  box(m,b,0xf000f0,0x76c9dd,-1.90,1.54,4.33,-1.89,1.54+Math.max(.02,state.getInt("Water259")*.05),4.57);
   // Real equipment inventory and magazine have separate cabinet faces.
   for(int i=0;i<3;i++){double z=3.33+i*.37;box(m,b,l,0x77877a,2.60,1.45,z,2.84,2.69,z+.31);box(m,b,l,0xb0bbaa,2.58,2.08,z+.10,2.61,2.16,z+.19);}
   box(m,b,l,0x36483c,2.56,1.45,2.57,2.83,1.98,3.09);
