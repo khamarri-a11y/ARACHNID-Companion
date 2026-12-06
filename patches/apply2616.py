@@ -156,7 +156,7 @@ dim=Path('src/main/resources/data/arachnid_pilot/dimension');dim.mkdir(parents=T
 edit('PilotMod.java','PilotGear2613.register();','PilotGear2613.register();Pocket2616.register();')
 edit('PilotMod.java','static void publicAction(ServerPlayerEntity p,String a,String k){','static void publicAction(ServerPlayerEntity p,String a,String k){if(a.startsWith("set_")||Pocket2616.inside(p)){if(Pocket2616.execute(p,a))return;}')
 edit('ControlPanelServer.java','static void execute(ServerPlayerEntity p,String a,String k){','static void execute(ServerPlayerEntity p,String a,String k){if(Pocket2616.execute(p,a))return;')
-edit('ControlPanelServer.java','NbtCompound n=new NbtCompound();MechEntity m=resolve(p);','NbtCompound n=new NbtCompound();n.putBoolean("SETInside2616",Pocket2616.inside(p));MechEntity m=resolve(p);')
+p=root/'ControlPanelServer.java';s=p.read_text();a=s.index(' static void send(');b=s.index('NbtCompound n=new NbtCompound();',a)+len('NbtCompound n=new NbtCompound();');s=s[:b]+'n.putBoolean("SETInside2616",Pocket2616.inside(p));'+s[b:];p.write_text(s)
 edit('ControlPanelScreen.java','private List<Entry> entries(){List<Entry> e=new ArrayList<>();','''private List<Entry> entries(){List<Entry> e=new ArrayList<>();
  if(b("SETInside2616")){e.add(entry("Return to walker","set_exit","",()->true));return e;}
  if(tab==0){if(!mounted())e.add(entry("Board walker (within 11m)","set_board","",this::human));else e.add(entry("Enter expanded interior","set_enter","",this::owner));}
