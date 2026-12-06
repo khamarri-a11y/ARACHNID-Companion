@@ -12,7 +12,7 @@ import net.minecraft.world.RaycastContext;
 final class Systems266 {
  final MechEntity m;
  final int[] oxygen=new int[BaseRules259.ROOMS],temperature=new int[BaseRules259.ROOMS],setting=new int[BaseRules259.ROOMS];
- int ventilation=(1<<BaseRules259.ROOMS)-1,climate,emergencyCooldown;
+ int ventilation=(1<<BaseRules259.ROOMS)-1,climate,emergencyCooldown; UUID miner;BlockPos mineTarget;net.minecraft.block.BlockState mineState;int mineTicks,mineRetract;
  boolean emergency;
  Vec3d routeTarget,routeOrigin;final ArrayDeque<Vec3d> waypoints=new ArrayDeque<>();int nextPlan;
  long nanos,samples;
@@ -20,7 +20,7 @@ final class Systems266 {
  boolean ventilated(int room){return (ventilation&(1<<room))!=0;}
  boolean oxygenSafe(Entity e){return oxygen[BaseServices259.room(m,e)]>=20;}
  void tick(ServerWorld w){
-  if(emergencyCooldown>0)emergencyCooldown--;
+  if(emergencyCooldown>0)emergencyCooldown--;tickMine(w);
   if(m.age%20!=0)return;
   long start=System.nanoTime();int[] occupants=new int[oxygen.length];
   for(Entity e:m.getPassengerList())if(e instanceof ServerPlayerEntity p&&m.authorized(p)&&p.isAlive())occupants[BaseServices259.room(m,p)]++;
@@ -28,7 +28,7 @@ final class Systems266 {
    boolean sealed=m.base259.flood[i]<70;
    boolean supplied=sealed&&ventilated(i)&&(!m.life256.wet||m.life256.online);
    oxygen[i]=RouteRules266.approach(oxygen[i],supplied?100:sealed?0:0,supplied?8:Math.max(1,occupants[i]*3));
-   int ambient=m.life256.wet?8:Math.round(20+(w.getBiome(m.getBlockPos()).value().getTemperature()-.8f)*12);
+   int ambient=m.life256.wet?8:(w.isRaining()?16:22);
    if(i==2)ambient+=(int)(m.s.heat*.15);
    int target=RouteRules266.targetTemperature(setting[i]);
    if((climate&(1<<i))!=0&&sealed&&temperature[i]!=target&&m.systems257.power(SystemsRules257.WORKSHOP)&&m.s.pay(.5))temperature[i]=RouteRules266.approach(temperature[i],target,2);
@@ -69,6 +69,29 @@ final class Systems266 {
   for(var q:path)waypoints.add(routeOrigin.add(q.x()*grid,0,q.z()*grid));
   if(waypoints.isEmpty())return Vec3d.ZERO;
   Vec3d q=waypoints.peek().subtract(now);Vec3d d=new Vec3d(q.x,0,q.z).normalize();return Repair263.routeClear(m,d)?d:Vec3d.ZERO;
+ }
+ boolean mineEligible(ServerPlayerEntity p,BlockPos pos){
+  if(p==null||!Cabin254.valid(m,p)||!m.systems257.seatedPilot(p)||!m.systems257.still()||!m.systems257.power(SystemsRules257.WORKSHOP)||p.isCreative()||m.s.energy-25<SystemsRules257.reserve(m.systems257.mode))return false;
+  var w=p.getServerWorld();if(!w.isChunkLoaded(pos)||!w.getWorldBorder().contains(pos)||!w.canPlayerModifyAt(p,pos)||w.getBlockEntity(pos)!=null)return false;
+  var block=w.getBlockState(pos);var tool=p.getMainHandStack();
+  if(block.isAir()||block.getHardness(w,pos)<0||!(tool.getItem() instanceof net.minecraft.item.PickaxeItem)||!tool.isSuitableFor(block)||p.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos))>9*9)return false;
+  var hit=w.raycast(new RaycastContext(p.getEyePos(),Vec3d.ofCenter(pos),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
+  return hit instanceof BlockHitResult b&&hit.getType()==HitResult.Type.BLOCK&&pos.equals(b.getBlockPos());
+ }
+ void beginMine(ServerPlayerEntity p){
+  if(mineTicks>0||mineRetract>0)return;var hit=p.raycast(8,1,false);
+  if(!(hit instanceof BlockHitResult b)||hit.getType()!=HitResult.Type.BLOCK||!mineEligible(p,b.getBlockPos())){PilotMod.say(p,"Mining arm: stationary pilot, suitable pickaxe, clear target and 25 energy required.");return;}
+  mineTarget=b.getBlockPos().toImmutable();mineState=p.getServerWorld().getBlockState(mineTarget);miner=p.getUuid();mineTicks=20;m.life256.sync();
+ }
+ void tickMine(ServerWorld w){
+  if(mineRetract>0&&--mineRetract==0){mineTarget=null;miner=null;}
+  if(mineTicks<=0)return;ServerPlayerEntity p=w.getServer().getPlayerManager().getPlayer(miner);
+  if(!mineEligible(p,mineTarget)||!w.getBlockState(mineTarget).equals(mineState)){mineTicks=0;mineRetract=10;return;}
+  if(--mineTicks==0){if(p.interactionManager.tryBreakBlock(mineTarget)){m.s.pay(25);m.sync();}mineRetract=10;}
+ }
+ void visualSnapshot(NbtCompound n){
+  if(mineTarget==null||mineTicks<=0&&mineRetract<=0)return;
+  Vec3d v=WalkerMotion250.local(m,Vec3d.ofCenter(mineTarget));n.putIntArray("Arm266",new int[]{(int)Math.round(v.x*1000),(int)Math.round(v.y*1000),(int)Math.round(v.z*1000),mineTicks,mineRetract});
  }
  static int recoveredStacks(NbtCompound n){
   int total=0;for(String key:CargoRecovery265.FIELDS)if(!key.equals("Crew")&&!key.equals("Lockers257"))total+=n.getList(key,10).size();
