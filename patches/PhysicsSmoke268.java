@@ -15,7 +15,7 @@ final class PhysicsSmoke268{
   check(HullPhysics268.clear(m,m.getPos(),180),"clear sectional hull on fixture floor");
   check(Math.abs(HullPhysics268.support(m,m.getPos(),180)-100)<.01,"six feet on support");
   Vec3d resolved=HullPhysics268.resolve(m,new Vec3d(0,-.3,0));check(Math.abs(resolved.y)<.02,"floor supports chassis");
-  BlockPos obstacle=new BlockPos(0,105,-5);w.setBlockState(obstacle,Blocks.STONE.getDefaultState());
+  BlockPos obstacle=new BlockPos(0,103,-5);w.setBlockState(obstacle,Blocks.STONE.getDefaultState());
   check(!Hull267.clear(m,m.getPos().add(0,0,-2),180),"forward hull collision");
   check(HullPhysics268.resolve(m,new Vec3d(0,0,-2)).z> -1.99,"section sweep stops at wall");
   w.setBlockState(obstacle,Blocks.AIR.getDefaultState());
