@@ -58,7 +58,7 @@ final class Systems257 {
   int target=m.hatch>0&&!m.life256.wet?10:0;ramp+=Integer.compare(target,ramp);camera.keySet().removeIf(id->m.getPassengerList().stream().noneMatch(e->e.getUuid().equals(id)));
   if(airlockUser!=null){ServerPlayerEntity p=w.getServer().getPlayerManager().getPlayer(airlockUser);
    if(p==null||!Cabin254.valid(m,p)||!rear(m,p)||!still()){airlockUser=null;airlockTicks=0;}
-   else{airlockTicks++;if(airlockTicks>=40){
+   else{airlockTicks++;if(airlockTicks>=40&&(entering?airlockDoor==0:airlockDoor==10)&&m.cabin254.doors[8]==0){
     if(!entering){Vec3d at=m.getPos().add(PassengerTurrets.worldVector(m,new Vec3d(7.9,2.18,2.61)));
      if(!w.isChunkLoaded(BlockPos.ofFloored(at))||w.getBlockCollisions(p,p.getBoundingBox().offset(at.subtract(p.getPos()))).iterator().hasNext())PilotMod.say(p,"Exit blocked; airlock remained sealed.");
      else{p.stopRiding();p.requestTeleport(at.x,at.y,at.z);PilotMod.say(p,"Airlock cycle complete. You are outside.");}}
@@ -66,7 +66,7 @@ final class Systems257 {
     airlockUser=null;airlockTicks=0;
    }}
   }
-  int hatchTarget=airlockUser==null?0:entering?(airlockTicks<15?10:0):(airlockTicks>=20?10:0);
+  int hatchTarget=airlockUser==null||m.cabin254.doors[8]>0?0:entering?(airlockTicks>=10&&airlockTicks<25?10:0):(airlockTicks>=20?10:0);
   airlockDoor+=Integer.compare(hatchTarget,airlockDoor);
   rest.entrySet().removeIf(e->{ServerPlayerEntity p=w.getServer().getPlayerManager().getPlayer(e.getKey());if(p==null||!Cabin254.valid(m,p)||!still()||!inRoom(m,p,"LIVING ROOM"))return true;if(m.age>=e.getValue()){p.addExhaustion(2);PilotMod.say(p,"Rest completed.");return true;}return false;});
  }
@@ -84,9 +84,9 @@ final class Systems257 {
    case "v257_locker"->s.openStorage(p,false);
    case "v257_fridge"->s.openStorage(p,true);
    case "v257_rest"->{if(s.still()&&inRoom(m,p,"LIVING ROOM")&&!s.rest.containsKey(p.getUuid())){s.rest.put(p.getUuid(),m.age+200);PilotMod.say(p,"Rest here for 10 seconds.");}}
-   case "v257_airlock"->{if(rear(m,p)&&s.still()&&s.airlockUser==null&&s.airlockDoor==0&&!s.doorOccupied(8)){s.airlockUser=p.getUuid();s.entering=false;s.airlockTicks=0;PilotMod.say(p,"Airlock exit cycle: remain at aft end for 2 seconds.");}}
+   case "v257_airlock"->{if(rear(m,p)&&s.still()&&s.airlockUser==null&&s.airlockDoor==0&&!s.doorOccupied(8)&&m.cabin254.walkers.values().stream().filter(a->"AIRLOCK".equals(CabinLayout254.room(a[0],a[1]))).count()==1){s.airlockUser=p.getUuid();s.entering=false;s.airlockTicks=0;PilotMod.say(p,"Airlock exit cycle: remain at aft end for 2 seconds.");}}
    case "v257_door"->{int i=number(k,Rooms255.DOORS.length);double[] pos=Cabin254.pos(m,p);if(i>=0&&pos!=null&&Rooms255.near(pos[0],pos[1],i)&&((s.locks&(1<<i))==0||m.canOperate(p)||s.insideDoor(pos,i))&&!(i==8&&s.airlockUser!=null))s.manual^=1<<i;}
-   case "v257_ballast"->{if(s.seatedPilot(p)&&m.life256.wet)s.ballast=!s.ballast;}
+   case "v257_ballast"->{if(s.seatedPilot(p)&&m.isTouchingWater())s.ballast=!s.ballast;}
    case "v257_lights"->{if(s.seatedPilot(p))s.lights=!s.lights;}\n   case "v257_aimlight"->{if(s.seatedPilot(p)){Vec3d d=p.getRotationVec(1).rotateY((float)Math.toRadians(m.getYaw()-180));s.lightYaw=(float)Math.atan2(d.x,-d.z);}}\n   case "v257_camera"->{if(Cabin254.walking(m,p)||s.seatedPilot(p)){int v=(s.camera.getOrDefault(p.getUuid(),0)+1)%5;s.camera.put(p.getUuid(),v);}}\n   case "v257_cook"->{if(inRoom(m,p,"KITCHEN"))m.workshop255.open(p,11);}\n   case "v257_hangar"->{if(inRoom(m,p,"DRONE HANGAR"))ControlPanelServer.openCockpit251(p,2,false);}
    case "v257_power"->{if(s.engine(p))s.mode=(s.mode+1)%4;}
    case "v257_breaker"->{int i=number(k,4);if(i>=0&&s.engine(p))s.breakers^=1<<i;}
@@ -105,6 +105,7 @@ final class Systems257 {
  }
  boolean insideDoor(double[] p,int i){double[] a=Rooms255.DOORS[i];return i<5?Math.abs(p[0])>.68:i==8?p[1]>1.15:i==7?p[1]>1.15:Math.abs(p[0])>1.8;}
  boolean doorOccupied(int i){double[] a=Rooms255.DOORS[i];for(double[] p:m.cabin254.walkers.values())if(Rooms255.inDoor(p[0],p[1],i))return true;return false;}
+ boolean canMove(ServerPlayerEntity p,double[] a,double[] q){if(airlockUser==null)return true;boolean from="AIRLOCK".equals(CabinLayout254.room(a[0],a[1])),to="AIRLOCK".equals(CabinLayout254.room(q[0],q[1]));return from==to&&!Rooms255.inDoor(q[0],q[1],8);}
  boolean doorOpen(int i,boolean near){if(i==8&&(airlockUser!=null||airlockDoor>0))return false;return (manual&(1<<i))!=0||near&&(locks&(1<<i))==0;}
  boolean canBoard(ServerPlayerEntity p){if(!m.life256.wet)return p.squaredDistanceTo(m)<=121;Vec3d pos=WalkerMotion250.local(m,p.getPos());return airlockUser==null&&airlockDoor==0&&pos.x>1.5&&Math.abs(pos.z-1.74)<2.4&&p.squaredDistanceTo(m)<144&&!doorOccupied(8);}
  void boarded(ServerPlayerEntity p){if(!m.life256.wet)return;m.cabin254.walkers.put(p.getUuid(),new double[]{2.25,1.74});entering=true;airlockUser=p.getUuid();airlockTicks=0;m.cabin254.sync();PilotMod.say(p,"Airlock entry: wait for pressure equalisation.");}
